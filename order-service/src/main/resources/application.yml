@@ -1,0 +1,28 @@
+server:
+  port: ${SERVER_PORT:8083}
+  error:
+    include-message: never
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  flyway:
+    enabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+app:
+  jwt:
+    issuer: ${JWT_ISSUER:}
+    audiences: ${JWT_AUDIENCES:}
+    jwk-set-uri: ${JWT_JWK_SET_URI:}
+    user-id-claim: ${IDENTITY_USER_ID_CLAIM:user_id}
+  quotes:
+    max-age-seconds: ${QUOTE_MAX_AGE_SECONDS:300}
+    max-future-seconds: 30

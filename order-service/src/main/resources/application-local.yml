@@ -1,0 +1,13 @@
+# Synthetic standalone demo only; consistent with the User Service local issuer.
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:h2:mem:orders;MODE=PostgreSQL;DB_CLOSE_DELAY=-1}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
+app:
+  jwt:
+    issuer: ${JWT_ISSUER:stockmarket-local}
+    audiences: ${JWT_AUDIENCES:stockmarket}
+    secret: ${JWT_SECRET:local-dev-secret-change-me-0123456789abcdef}
