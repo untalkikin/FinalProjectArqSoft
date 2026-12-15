@@ -1,0 +1,428 @@
+openapi: 3.0.3
+info:
+  title: StockMarket 2.0 - Market Service
+  version: 0.1.0
+  description: |
+    Catálogo de acciones, cotizaciones simuladas, alertas de precio objetivo y feed interno de eventos.
+    Todas las rutas (salvo /actuator/health) requieren un JWT Bearer validado con las mismas reglas que el User Service
+    (firma, exp, iss exacto, aud, claim user_id con formato UUID). Errores en RFC 9457 + propiedad `code`.
+servers:
+  - url: http://localhost:8082
+security:
+  - bearerAuth: []
+tags:
+  - name: Cotizaciones
+  - name: Alertas
+  - name: Administración
+  - name: Interno
+
+paths:
+  /api/v1/market/stocks:
+    get:
+      tags: [Cotizaciones]
+      summary: Catálogo de acciones
+      responses:
+        '200':
+          description: Catálogo ordenado por símbolo
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Stock' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/v1/market/quotes:
+    get:
+      tags: [Cotizaciones]
+      summary: Cotizaciones de todo el catálogo o de varios símbolos
+      parameters:
+        - name: symbols
+          in: query
+          required: false
+          description: Símbolos separados por comas (1 a 50). Sin el parámetro devuelve todo el catálogo.
+          schema: { type: string, example: 'AAPL,MSFT' }
+      responses:
+        '200':
+          description: Cotizaciones ordenadas por símbolo
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Quote' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/market/quotes/{symbol}:
+    get:
+      tags: [Cotizaciones]
+      summary: Precio actual y variación porcentual de una acción
+      parameters:
+        - $ref: '#/components/parameters/Symbol'
+      responses:
+        '200':
+          description: Cotización actual
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Quote' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/market/alerts:
+    post:
+      tags: [Alertas]
+      summary: Crear una alerta de precio objetivo para el usuario del token
+      description: |
+        El userId se toma del claim `user_id` del JWT (o de `sub` si es un UUID). La alerta se evalúa al crearla: si el
+        objetivo ya se cumple, se devuelve con estado TRIGGERED y se registra el evento PRICE_ALERT_TRIGGERED.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateAlertRequest' }
+      responses:
+        '201':
+          description: Alerta creada
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Alert' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    get:
+      tags: [Alertas]
+      summary: Alertas del usuario del token (más recientes primero)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/AlertStatus' }
+      responses:
+        '200':
+          description: Alertas propias
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Alert' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/market/alerts/{alertId}:
+    parameters:
+      - name: alertId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Alertas]
+      summary: Consultar una alerta propia
+      responses:
+        '200':
+          description: Alerta
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Alert' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Alertas]
+      summary: Cancelar una alerta propia y activa
+      description: La alerta de otro usuario responde 404 (no se revela que existe).
+      responses:
+        '200':
+          description: Alerta cancelada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Alert' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/v1/market/admin/stocks/{symbol}/price:
+    put:
+      tags: [Administración]
+      summary: Precio controlado (demostraciones y pruebas)
+      description: Requiere rol ADMIN o scope market:admin. Registra PRICE_UPDATED y evalúa las alertas del símbolo.
+      parameters:
+        - $ref: '#/components/parameters/Symbol'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [price]
+              properties:
+                price: { type: number, minimum: 0.01, multipleOf: 0.01, example: 105.40 }
+      responses:
+        '200':
+          description: Precio aplicado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TickResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/market/admin/simulator/tick:
+    post:
+      tags: [Administración]
+      summary: Ejecutar un tick del simulador ahora
+      responses:
+        '200':
+          description: Nuevos precios de todas las acciones simuladas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TickResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/v1/market/admin/simulator:
+    get:
+      tags: [Administración]
+      summary: Estado del simulador
+      responses:
+        '200':
+          description: Estado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SimulatorStatus' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      tags: [Administración]
+      summary: Pausar o reanudar el tick periódico
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [running]
+              properties:
+                running: { type: boolean }
+      responses:
+        '200':
+          description: Estado actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SimulatorStatus' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /internal/v1/market/events:
+    get:
+      tags: [Interno]
+      summary: Feed de eventos para otros servicios (no exponer en el gateway público)
+      description: |
+        Requiere scope market:events:read (o rol ADMIN). El consumidor guarda `nextAfter` y lo envía como `after` en la
+        siguiente lectura. Debe ignorar cualquier `eventId` que ya haya procesado.
+      parameters:
+        - name: after
+          in: query
+          schema: { type: integer, format: int64, minimum: 0, default: 0 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/EventType' }
+      responses:
+        '200':
+          description: Eventos ordenados por sequence
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /actuator/health:
+    get:
+      tags: [Interno]
+      security: []
+      summary: Salud del servicio
+      responses:
+        '200': { description: UP }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Symbol:
+      name: symbol
+      in: path
+      required: true
+      description: Símbolo de la acción (no distingue mayúsculas)
+      schema: { type: string, maxLength: 10, example: AAPL }
+
+  responses:
+    BadRequest:
+      description: Solicitud inválida (VALIDATION_ERROR, BAD_REQUEST)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: Sin token o token inválido (UNAUTHENTICATED)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Falta el rol/scope (FORBIDDEN) o el token no identifica a un usuario (USER_ID_REQUIRED)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: STOCK_NOT_FOUND o ALERT_NOT_FOUND
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: ALERT_NOT_ACTIVE o CONCURRENT_MODIFICATION
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    Stock:
+      type: object
+      properties:
+        symbol: { type: string, example: AAPL }
+        name: { type: string, example: Apple Inc. }
+        simulated: { type: boolean }
+
+    Quote:
+      type: object
+      description: Contiene los campos del contrato Market → Order (symbol, currentPrice, timestamp).
+      properties:
+        symbol: { type: string, example: AAPL }
+        name: { type: string }
+        currentPrice: { type: number, example: 191.35 }
+        previousPrice: { type: number, description: Precio anterior al último cambio, example: 190.80 }
+        openPrice: { type: number, description: Primer precio de la sesión del día (referencia), example: 190.00 }
+        change: { type: number, description: currentPrice - openPrice, example: 1.35 }
+        changePercent: { type: number, description: (currentPrice - openPrice) / openPrice * 100, 2 decimales, example: 0.71 }
+        timestamp: { type: string, format: date-time, description: Hora del último cambio de precio }
+
+    TickResult:
+      type: object
+      properties:
+        timestamp: { type: string, format: date-time }
+        alertsTriggered: { type: integer }
+        quotes:
+          type: array
+          items: { $ref: '#/components/schemas/Quote' }
+
+    SimulatorStatus:
+      type: object
+      properties:
+        scheduled: { type: boolean, description: Tarea periódica activada por configuración }
+        running: { type: boolean, description: Pausado o no en tiempo de ejecución }
+        intervalMs: { type: integer, format: int64 }
+        maxStepPercent: { type: number }
+
+    AlertCondition:
+      type: string
+      enum: [ABOVE, BELOW]
+      description: ABOVE se dispara con precio >= objetivo; BELOW con precio <= objetivo.
+
+    AlertStatus:
+      type: string
+      enum: [ACTIVE, TRIGGERED, CANCELLED]
+
+    CreateAlertRequest:
+      type: object
+      required: [symbol, targetPrice]
+      properties:
+        symbol: { type: string, maxLength: 10, example: AAPL }
+        targetPrice: { type: number, minimum: 0.01, multipleOf: 0.01, example: 195.00 }
+        condition:
+          allOf: [ { $ref: '#/components/schemas/AlertCondition' } ]
+          description: Opcional. Si falta, ABOVE cuando targetPrice >= precio actual; si no, BELOW.
+
+    Alert:
+      type: object
+      properties:
+        alertId: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        symbol: { type: string }
+        targetPrice: { type: number }
+        condition: { $ref: '#/components/schemas/AlertCondition' }
+        status: { $ref: '#/components/schemas/AlertStatus' }
+        createdAt: { type: string, format: date-time }
+        triggeredAt: { type: string, format: date-time, nullable: true }
+        triggeredPrice: { type: number, nullable: true }
+        cancelledAt: { type: string, format: date-time, nullable: true }
+
+    EventType:
+      type: string
+      enum: [PRICE_UPDATED, PRICE_ALERT_TRIGGERED]
+
+    Event:
+      type: object
+      properties:
+        sequence: { type: integer, format: int64 }
+        eventId: { type: string, format: uuid }
+        eventType: { $ref: '#/components/schemas/EventType' }
+        occurredAt: { type: string, format: date-time }
+        data:
+          oneOf:
+            - $ref: '#/components/schemas/PriceUpdatedData'
+            - $ref: '#/components/schemas/PriceAlertTriggeredData'
+
+    PriceUpdatedData:
+      type: object
+      properties:
+        symbol: { type: string }
+        currentPrice: { type: number }
+        previousPrice: { type: number }
+        timestamp: { type: string, format: date-time }
+
+    PriceAlertTriggeredData:
+      type: object
+      properties:
+        alertId: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        symbol: { type: string }
+        currentPrice: { type: number }
+        targetPrice: { type: number }
+        condition: { $ref: '#/components/schemas/AlertCondition' }
+        timestamp: { type: string, format: date-time }
+
+    EventPage:
+      type: object
+      properties:
+        events:
+          type: array
+          items: { $ref: '#/components/schemas/Event' }
+        nextAfter: { type: integer, format: int64 }
+
+    Problem:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        code: { type: string, example: STOCK_NOT_FOUND }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }

@@ -1,0 +1,58 @@
+# Configuración base (integración). Los valores sensibles y los acuerdos del equipo llegan por variables de entorno.
+# El perfil 'local' (application-local.yml) aporta valores ficticios para desarrollo.
+spring:
+  application:
+    name: market-service
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: ${SERVER_PORT:8082}
+
+app:
+  security:
+    jwt:
+      # Integración: URL JWKS del emisor (RS256). Obligatoria fuera del perfil local.
+      jwk-set-uri: ${JWT_JWK_SET_URI:}
+      # Solo se acepta con el perfil local.
+      secret: ${JWT_SECRET:}
+      issuer: ${JWT_ISSUER:}
+      audiences: ${JWT_AUDIENCES:${JWT_AUDIENCE:}}
+    # Claim con los roles del usuario (lista o texto separado por comas), p. ej. ["INVERSIONISTA"] o ["ADMIN"].
+    roles-claim: ${ROLES_CLAIM:roles}
+    admin-role: ${ADMIN_ROLE:ADMIN}
+    # Alternativa para tokens de servicio: scope que también da acceso a la administración del simulador.
+    admin-scope: ${MARKET_ADMIN_SCOPE:market:admin}
+    # Scope que debe traer el token de servicio para leer el feed interno de eventos.
+    events-scope: ${MARKET_EVENTS_SCOPE:market:events:read}
+  identity:
+    # Claim con el UUID interno del usuario (contrato del User Service).
+    user-id-claim: ${IDENTITY_USER_ID_CLAIM:user_id}
+  market:
+    # Zona horaria de la "sesión" bursátil: la variación diaria se calcula contra el primer precio del día en esta zona.
+    session-zone: ${MARKET_SESSION_ZONE:America/Mexico_City}
+    simulator:
+      enabled: ${MARKET_SIMULATOR_ENABLED:true}
+      interval-ms: ${MARKET_SIMULATOR_INTERVAL_MS:5000}
+      initial-delay-ms: ${MARKET_SIMULATOR_INITIAL_DELAY_MS:5000}
+      max-step-percent: ${MARKET_SIMULATOR_MAX_STEP_PERCENT:2.0}
+      min-price: ${MARKET_SIMULATOR_MIN_PRICE:1.00}
+      seed: ${MARKET_SIMULATOR_SEED:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

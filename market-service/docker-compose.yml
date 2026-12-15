@@ -1,0 +1,38 @@
+# PostgreSQL para desarrollo local del Market Service (credenciales ficticias).
+# Opcional: 'docker compose --profile app up -d --build' levanta además el servicio en un contenedor.
+services:
+  market-db:
+    image: postgres:16-alpine
+    container_name: market-service-db
+    environment:
+      POSTGRES_DB: market_service
+      POSTGRES_USER: market_service
+      POSTGRES_PASSWORD: local-dev-password
+    ports:
+      - "5434:5432"
+    volumes:
+      - market-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U market_service -d market_service"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  market-service:
+    profiles: ["app"]
+    build: .
+    container_name: market-service
+    depends_on:
+      market-db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      SERVER_PORT: 8082
+      DB_URL: jdbc:postgresql://market-db:5432/market_service
+      DB_USERNAME: market_service
+      DB_PASSWORD: local-dev-password
+    ports:
+      - "8082:8082"
+
+volumes:
+  market-db-data:
