@@ -1,0 +1,268 @@
+openapi: 3.0.3
+info:
+  title: StockMarket 2.0 — Analytics & Notification Service
+  version: 0.1.0
+  description: |
+    Panel de actividad (resumen de compras/ventas y top de acciones calculado con MapReduce sobre el CSV del
+    proyecto intermedio + eventos en vivo) y notificaciones al usuario (orden ejecutada, alerta de precio).
+    Errores en formato RFC 9457 (`application/problem+json`) con la propiedad `code`, igual que user-service.
+servers:
+  - url: http://localhost:8086
+security:
+  - bearerAuth: []
+tags:
+  - name: Analytics
+  - name: Notificaciones
+  - name: Eventos (interno)
+
+paths:
+  /api/v1/analytics/summary:
+    get:
+      tags: [Analytics]
+      summary: Resumen de actividad del periodo [from, to)
+      description: Datos agregados del mercado. Requiere un JWT de usuario válido.
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time }, description: "Inicio incluido. Por defecto `to` − 30 días.", example: "2026-11-01T00:00:00Z" }
+        - { name: to, in: query, schema: { type: string, format: date-time }, description: "Fin excluido. Por defecto, ahora.", example: "2026-12-01T00:00:00Z" }
+        - { name: rankBy, in: query, schema: { type: string, enum: [operations, quantity, amount], default: operations } }
+        - { name: top, in: query, schema: { type: integer, minimum: 1, maximum: 10, default: 3 } }
+      responses:
+        "200":
+          description: Resumen
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Summary" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  /api/v1/notifications:
+    get:
+      tags: [Notificaciones]
+      summary: Notificaciones del usuario del token (más recientes primero)
+      parameters:
+        - { name: unreadOnly, in: query, schema: { type: boolean, default: false } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        "200":
+          description: Lista
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationList" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  /api/v1/notifications/{notificationId}/read:
+    patch:
+      tags: [Notificaciones]
+      summary: Marcar como leída (idempotente)
+      parameters:
+        - { name: notificationId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Notificación actualizada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Notification" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404":
+          description: No existe o es de otro usuario (`NOTIFICATION_NOT_FOUND`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /internal/v1/events:
+    post:
+      tags: [Eventos (interno)]
+      summary: Recibir un evento de Order o Market
+      description: |
+        Ruta interna (el gateway no debe exponerla). Token de servicio con scope `events:publish`.
+        El `eventId` se registra en la misma transacción que sus efectos: un evento repetido no se aplica dos veces.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EventEnvelope" }
+            examples:
+              ordenEjecutada:
+                value:
+                  eventId: "evt-7f3c"
+                  eventType: ORDER_EXECUTED
+                  occurredAt: "2026-12-12T16:30:00Z"
+                  payload: { orderId: "ord-1001", userId: "11111111-1111-4111-8111-111111111111", symbol: AAPL, side: BUY, quantity: 10, executionPrice: 230.50, status: EXECUTED }
+              alertaPrecio:
+                value:
+                  eventId: "evt-9a01"
+                  eventType: PRICE_ALERT_TRIGGERED
+                  occurredAt: "2026-12-12T16:31:00Z"
+                  payload: { symbol: TSLA, currentPrice: 351.10, targetPrice: 350.00, userId: "11111111-1111-4111-8111-111111111111" }
+      responses:
+        "202":
+          description: Evento nuevo (PROCESSED, IGNORED o DUPLICATE_ORDER)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EventAck" }
+        "200":
+          description: eventId ya procesado (DUPLICATE_EVENT). Sin efectos.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EventAck" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403":
+          description: El token no tiene el scope `events:publish` (`FORBIDDEN`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "503":
+          description: Fallo de la base de datos (`PROCESSING_FAILED`). No se guardó nada; se puede reintentar con el mismo eventId.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+
+  responses:
+    Unauthenticated:
+      description: Sin token, token inválido (`UNAUTHENTICATED`) o token que no identifica a un usuario (`USER_ID_MISSING`)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    ValidationError:
+      description: Parámetros o evento inválidos (`VALIDATION_ERROR`, con `errors`) o JSON mal formado (`BAD_REQUEST`)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+
+  schemas:
+    Totals:
+      type: object
+      properties:
+        operations: { type: integer, format: int64 }
+        quantity: { type: integer, format: int64, description: Acciones negociadas }
+        amount: { type: number, description: "Σ cantidad × precio, 2 decimales" }
+    SymbolActivity:
+      type: object
+      properties:
+        rank: { type: integer }
+        symbol: { type: string }
+        operations: { type: integer, format: int64 }
+        quantity: { type: integer, format: int64 }
+        amount: { type: number }
+    Summary:
+      type: object
+      properties:
+        period:
+          type: object
+          properties:
+            from: { type: string, format: date-time }
+            to: { type: string, format: date-time }
+        totals:
+          type: object
+          properties:
+            buys: { $ref: "#/components/schemas/Totals" }
+            sells: { $ref: "#/components/schemas/Totals" }
+        rankedBy: { type: string, enum: [OPERATIONS, QUANTITY, AMOUNT] }
+        topSymbols:
+          type: array
+          items: { $ref: "#/components/schemas/SymbolActivity" }
+        processing:
+          type: object
+          description: Evidencia de reutilización del CSV y del MapReduce
+          properties:
+            mapReduce:
+              type: object
+              properties:
+                engine: { type: string }
+                jobs: { type: array, items: { type: string }, example: [totales-por-lado, volumen-por-simbolo] }
+                inputRecords: { type: integer }
+                csvRecords: { type: integer }
+                eventRecords: { type: integer }
+                recordsInPeriod: { type: integer }
+                mapOutputPairs: { type: integer }
+                distinctSymbols: { type: integer }
+            csv:
+              type: object
+              properties:
+                location: { type: string }
+                available: { type: boolean }
+                validRows: { type: integer }
+                rejectedRows: { type: integer }
+                error: { type: string, nullable: true }
+    Notification:
+      type: object
+      properties:
+        notificationId: { type: string, format: uuid }
+        type: { type: string, enum: [ORDER_EXECUTED, PRICE_ALERT] }
+        title: { type: string }
+        message: { type: string }
+        symbol: { type: string }
+        sourceEventId: { type: string }
+        createdAt: { type: string, format: date-time }
+        read: { type: boolean }
+        readAt: { type: string, format: date-time, nullable: true }
+    NotificationList:
+      type: object
+      properties:
+        userId: { type: string, format: uuid }
+        unreadCount: { type: integer, format: int64 }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Notification" }
+    EventEnvelope:
+      type: object
+      required: [eventId, eventType, occurredAt, payload]
+      properties:
+        eventId: { type: string, maxLength: 100 }
+        eventType: { type: string, enum: [ORDER_EXECUTED, ORDER_STATUS_CHANGED, PRICE_ALERT_TRIGGERED] }
+        occurredAt: { type: string, format: date-time }
+        payload:
+          oneOf:
+            - $ref: "#/components/schemas/OrderPayload"
+            - $ref: "#/components/schemas/PriceAlertPayload"
+    OrderPayload:
+      type: object
+      description: Contrato Order → Analytics/Notification
+      required: [orderId, userId, symbol, side, quantity, status]
+      properties:
+        orderId: { type: string, maxLength: 100 }
+        userId: { type: string, format: uuid }
+        symbol: { type: string, maxLength: 15 }
+        side: { type: string, enum: [BUY, SELL] }
+        quantity: { type: integer, minimum: 1 }
+        executionPrice: { type: number, exclusiveMinimum: true, minimum: 0, description: Obligatorio si status = EXECUTED }
+        status: { type: string, example: EXECUTED, description: "Solo EXECUTED cuenta y notifica; PENDING, CANCELLED… se ignoran" }
+        executedAt: { type: string, format: date-time, description: Opcional; por defecto occurredAt }
+    PriceAlertPayload:
+      type: object
+      description: Contrato Market → Alertas
+      required: [symbol, currentPrice, targetPrice, userId]
+      properties:
+        symbol: { type: string }
+        currentPrice: { type: number }
+        targetPrice: { type: number }
+        userId: { type: string, format: uuid }
+    EventAck:
+      type: object
+      properties:
+        eventId: { type: string }
+        eventType: { type: string }
+        outcome: { type: string, enum: [PROCESSED, IGNORED, DUPLICATE_ORDER, DUPLICATE_EVENT] }
+        notificationId: { type: string, format: uuid, description: Solo si se creó una notificación }
+    Problem:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        code: { type: string, example: VALIDATION_ERROR }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }

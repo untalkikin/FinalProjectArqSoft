@@ -1,0 +1,53 @@
+# Configuración base (integración). Los valores sensibles y los acuerdos del equipo llegan por variables de entorno.
+# El perfil 'local' (application-local.yml) aporta valores ficticios para desarrollo.
+spring:
+  application:
+    name: analytics-notification-service
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  jackson:
+    deserialization:
+      # Importes y precios del payload como BigDecimal (sin errores de redondeo de double).
+      use-big-decimal-for-floats: true
+    serialization:
+      write-dates-as-timestamps: false
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: ${SERVER_PORT:8086}
+
+app:
+  security:
+    jwt:
+      # Mismas reglas que user-service: JWKS (RS256) en integración, HS256 solo con el perfil local.
+      jwk-set-uri: ${JWT_JWK_SET_URI:}
+      secret: ${JWT_SECRET:}
+      issuer: ${JWT_ISSUER:}
+      audiences: ${JWT_AUDIENCES:}
+    # Scope del token de servicio que pueden usar Order y Market para publicar eventos.
+    events-scope: ${EVENTS_SCOPE:events:publish}
+  identity:
+    # Claim con el UUID interno del usuario (contrato de identidad de user-service).
+    user-id-claim: ${IDENTITY_USER_ID_CLAIM:user_id}
+  analytics:
+    # CSV de transacciones del proyecto intermedio. Acepta classpath: o file:
+    history-csv: ${ANALYTICS_HISTORY_CSV:classpath:data/trades-history.csv}
+    # Zona para las fechas del CSV que no traen zona horaria.
+    csv-zone: ${ANALYTICS_CSV_ZONE:UTC}
+    # Periodo por defecto del resumen cuando no se indica 'from'.
+    default-period-days: ${ANALYTICS_DEFAULT_PERIOD_DAYS:30}
+    # Periodo máximo que se puede consultar de una vez.
+    max-period-days: ${ANALYTICS_MAX_PERIOD_DAYS:366}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

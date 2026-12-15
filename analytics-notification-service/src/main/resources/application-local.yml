@@ -1,0 +1,15 @@
+# Perfil SOLO para desarrollo local. Valores ficticios que coinciden con docker-compose.yml.
+# Emisor, audiencia y secreto son los MISMOS que el perfil local de user-service: un token emitido por
+# POST http://localhost:8081/dev/tokens también es válido aquí (y al revés).
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5434/analytics_service}
+    username: ${DB_USERNAME:analytics_service}
+    password: ${DB_PASSWORD:local-dev-password}
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:local-dev-secret-change-me-0123456789abcdef}
+      issuer: ${JWT_ISSUER:stockmarket-local}
+      audiences: ${JWT_AUDIENCES:stockmarket}

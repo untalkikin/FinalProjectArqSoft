@@ -1,0 +1,444 @@
+{
+  "info": {
+    "name": "StockMarket 2.0 — Analytics & Notification (Estudiante 6)",
+    "description": "Servicio arrancado con el perfil local en http://localhost:8086. Ejecutar en orden con el Runner.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Tokens (perfil local)",
+      "item": [
+        {
+          "name": "Token usuario Ana",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/dev/tokens?sub=local-ana&userId={{anaUserId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"anaToken\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token usuario Bruno",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/dev/tokens?sub=local-bruno&userId={{brunoUserId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"brunoToken\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token de servicio (Order/Market)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/dev/tokens?sub=order-service&scope=events:publish"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"serviceToken\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Flujo de la demo",
+      "item": [
+        {
+          "name": "1. Resumen antes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{anaToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/analytics/summary?from=2026-11-01T00:00:00Z&to=2027-01-01T00:00:00Z"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test(\"usa el CSV y MapReduce\", () => { pm.expect(b.processing.csv.available).to.be.true; pm.expect(b.processing.mapReduce.jobs).to.include(\"volumen-por-simbolo\"); });",
+                  "pm.test(\"top 3\", () => pm.expect(b.topSymbols.length).to.be.at.most(3));",
+                  "pm.collectionVariables.set(\"buysBefore\", b.totals.buys.operations);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Publicar orden ejecutada",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{serviceToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/internal/v1/events",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"eventType\": \"ORDER_EXECUTED\",\n  \"occurredAt\": \"{{now}}\",\n  \"payload\": {\n    \"orderId\": \"{{orderId}}\",\n    \"userId\": \"{{anaUserId}}\",\n    \"symbol\": \"AAPL\",\n    \"side\": \"BUY\",\n    \"quantity\": 10,\n    \"executionPrice\": 230.50,\n    \"status\": \"EXECUTED\"\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.collectionVariables.set(\"eventId\", \"evt-\" + id);",
+                  "pm.collectionVariables.set(\"orderId\", \"ord-\" + id.substring(0, 8));",
+                  "pm.collectionVariables.set(\"now\", new Date().toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"202 PROCESSED\", () => { pm.response.to.have.status(202); pm.expect(pm.response.json().outcome).to.eql(\"PROCESSED\"); });",
+                  "pm.collectionVariables.set(\"notificationId\", pm.response.json().notificationId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Reenviar el MISMO evento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{serviceToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/internal/v1/events",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"eventType\": \"ORDER_EXECUTED\",\n  \"occurredAt\": \"{{now}}\",\n  \"payload\": {\n    \"orderId\": \"{{orderId}}\",\n    \"userId\": \"{{anaUserId}}\",\n    \"symbol\": \"AAPL\",\n    \"side\": \"BUY\",\n    \"quantity\": 10,\n    \"executionPrice\": 230.50,\n    \"status\": \"EXECUTED\"\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 DUPLICATE_EVENT\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json().outcome).to.eql(\"DUPLICATE_EVENT\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Alerta de precio alcanzada",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{serviceToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/internal/v1/events",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"evt-alert-{{$guid}}\",\n  \"eventType\": \"PRICE_ALERT_TRIGGERED\",\n  \"occurredAt\": \"{{now}}\",\n  \"payload\": { \"symbol\": \"TSLA\", \"currentPrice\": 351.10, \"targetPrice\": 350.00, \"userId\": \"{{anaUserId}}\" }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"202 PROCESSED\", () => pm.expect(pm.response.json().outcome).to.eql(\"PROCESSED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Resumen después",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{anaToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/analytics/summary?from=2026-11-01T00:00:00Z&to=2027-01-01T00:00:00Z"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = pm.response.json();",
+                  "pm.test(\"la compra se sumó UNA vez\", () => pm.expect(b.totals.buys.operations).to.eql(Number(pm.collectionVariables.get(\"buysBefore\")) + 1));",
+                  "pm.test(\"incluye eventos\", () => pm.expect(b.processing.mapReduce.eventRecords).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Notificaciones de Ana",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{anaToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/notifications?limit=10"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = pm.response.json();",
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"orden y alerta notificadas\", () => { const t = b.items.map(i => i.type); pm.expect(t).to.include(\"ORDER_EXECUTED\"); pm.expect(t).to.include(\"PRICE_ALERT\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. Marcar notificación como leída",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{anaToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/notifications/{{notificationId}}/read"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"leída\", () => pm.expect(pm.response.json().read).to.be.true);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Casos negativos",
+      "item": [
+        {
+          "name": "Sin token → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/analytics/summary?from=2026-11-01T00:00:00Z&to=2027-01-01T00:00:00Z"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 UNAUTHENTICATED\", () => { pm.response.to.have.status(401); pm.expect(pm.response.json().code).to.eql(\"UNAUTHENTICATED\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Usuario publicando un evento → 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{anaToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/internal/v1/events",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"eventType\": \"ORDER_EXECUTED\",\n  \"occurredAt\": \"{{now}}\",\n  \"payload\": {\n    \"orderId\": \"{{orderId}}\",\n    \"userId\": \"{{anaUserId}}\",\n    \"symbol\": \"AAPL\",\n    \"side\": \"BUY\",\n    \"quantity\": 10,\n    \"executionPrice\": 230.50,\n    \"status\": \"EXECUTED\"\n  }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 FORBIDDEN\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Evento inválido → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{serviceToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/internal/v1/events",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"evt-bad-{{$guid}}\",\n  \"eventType\": \"ORDER_EXECUTED\",\n  \"occurredAt\": \"{{now}}\",\n  \"payload\": { \"orderId\": \"x\", \"userId\": \"ana\", \"symbol\": \"AAPL\", \"side\": \"HOLD\", \"quantity\": -1, \"executionPrice\": 0, \"status\": \"EXECUTED\" }\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 VALIDATION_ERROR con errores\", () => { pm.response.to.have.status(400); pm.expect(pm.response.json().errors.length).to.be.above(2); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Notificación de otro usuario → 404",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{brunoToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/notifications/{{notificationId}}/read"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 NOTIFICATION_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"NOTIFICATION_NOT_FOUND\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Periodo inválido → 400",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{anaToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/analytics/summary?from=2026-12-01T00:00:00Z&to=2026-11-01T00:00:00Z&rankBy=popularidad"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8086"
+    },
+    {
+      "key": "anaUserId",
+      "value": "11111111-1111-4111-8111-111111111111"
+    },
+    {
+      "key": "brunoUserId",
+      "value": "22222222-2222-4222-8222-222222222222"
+    },
+    {
+      "key": "now",
+      "value": "2026-12-12T16:30:00Z"
+    }
+  ]
+}
