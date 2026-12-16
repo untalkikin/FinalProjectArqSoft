@@ -1,0 +1,242 @@
+openapi: 3.0.3
+info:
+  title: StockMarket 2.0 - Portfolio Service
+  version: 0.1.0
+  description: |
+    Valor actual y rendimiento del portafolio de cada usuario (estudiante 5), y registro de las órdenes ejecutadas que
+    informa Order (contrato Order → Portfolio).
+    Todas las rutas (salvo /actuator/health) requieren un JWT Bearer validado con las mismas reglas que el User Service
+    y el Market Service (firma, exp, iss exacto, aud, claim user_id con formato UUID). Errores en RFC 9457 + `code`.
+
+    Cálculos (importes y porcentajes con 2 decimales, HALF_UP):
+      costBasis     = quantity × averagePrice
+      marketValue   = quantity × currentPrice
+      unrealizedPnL = marketValue − costBasis
+      returnPercent = unrealizedPnL / costBasis × 100
+      weightPercent = marketValue / Σ marketValue × 100
+    El rendimiento total se calcula sobre las sumas (Σ PnL / Σ costo), no promediando los porcentajes.
+servers:
+  - url: http://localhost:8083
+security:
+  - bearerAuth: []
+tags:
+  - name: Portafolio
+  - name: Interno
+
+paths:
+  /api/v1/portfolio/me:
+    get:
+      tags: [Portafolio]
+      summary: Portafolio enriquecido del usuario del token
+      description: |
+        El userId sale del claim `user_id` del JWT, nunca de la URL. Pide a Market Service el precio actual de todos los
+        símbolos del usuario en una sola llamada (`GET /api/v1/market/quotes?symbols=...`, reenviando el mismo JWT) o
+        usa el mock acordado (`MARKET_CLIENT_MODE=mock`). Las posiciones salen ordenadas por `marketValue` descendente
+        (a igual valor, por símbolo). Si no se obtienen todos los precios responde 503 y no devuelve datos parciales.
+      responses:
+        '200':
+          description: Portafolio valorado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Portfolio' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/MarketUnavailable' }
+
+  /api/v1/portfolio/users/{userId}:
+    get:
+      tags: [Portafolio]
+      summary: Portafolio enriquecido de cualquier usuario (solo rol ADMIN)
+      description: Mejora secundaria. Un INVERSIONISTA recibe 403 aunque pida su propio userId (debe usar /me).
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Portafolio valorado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Portfolio' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/MarketUnavailable' }
+
+  /internal/v1/portfolio/executions:
+    post:
+      tags: [Interno]
+      summary: Registrar una orden ejecutada (contrato Order → Portfolio)
+      description: |
+        Solo para Order, con un token de servicio con el scope `portfolio:write`. Ruta interna: el gateway no debe
+        exponerla. Idempotente por `orderId`: un reenvío con los mismos datos responde 200 con `applied=false` y no
+        modifica la posición (escenario "Evento duplicado"). Una compra recalcula el precio promedio ponderado; una
+        venta solo reduce la cantidad. Una venta mayor que la tenencia se rechaza (409) sin cambiar nada.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExecutionRequest' }
+      responses:
+        '201':
+          description: Ejecución aplicada a la posición
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExecutionResult' }
+        '200':
+          description: El orderId ya estaba registrado con los mismos datos; no se aplicó otra vez
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExecutionResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Portfolio:
+      type: object
+      required: [userId, valuedAt, priceSource, positions, totals]
+      properties:
+        userId: { type: string, format: uuid }
+        valuedAt: { type: string, format: date-time, description: Momento del cálculo }
+        priceSource:
+          type: string
+          enum: [MARKET_SERVICE, MOCK]
+        positions:
+          type: array
+          description: Ordenadas por marketValue descendente; a igual valor, por símbolo
+          items: { $ref: '#/components/schemas/ValuedPosition' }
+        totals: { $ref: '#/components/schemas/PortfolioTotals' }
+      example:
+        userId: 11111111-1111-4111-8111-111111111111
+        valuedAt: '2026-12-13T22:41:05.123Z'
+        priceSource: MOCK
+        positions:
+          - { symbol: AAPL, quantity: 10, averagePrice: 180.00, currentPrice: 190.00,
+              priceTimestamp: '2026-12-13T22:41:05.123Z', costBasis: 1800.00, marketValue: 1900.00,
+              unrealizedPnL: 100.00, returnPercent: 5.56, weightPercent: 49.74 }
+          - { symbol: TSLA, quantity: 5, averagePrice: 250.00, currentPrice: 220.00,
+              priceTimestamp: '2026-12-13T22:41:05.123Z', costBasis: 1250.00, marketValue: 1100.00,
+              unrealizedPnL: -150.00, returnPercent: -12.00, weightPercent: 28.80 }
+          - { symbol: MSFT, quantity: 2, averagePrice: 400.00, currentPrice: 410.00,
+              priceTimestamp: '2026-12-13T22:41:05.123Z', costBasis: 800.00, marketValue: 820.00,
+              unrealizedPnL: 20.00, returnPercent: 2.50, weightPercent: 21.47 }
+        totals: { costBasis: 3850.00, marketValue: 3820.00, unrealizedPnL: -30.00, returnPercent: -0.78 }
+
+    ValuedPosition:
+      type: object
+      properties:
+        symbol: { type: string, example: AAPL }
+        quantity: { type: integer, format: int64, minimum: 1 }
+        averagePrice: { type: number, description: Precio promedio de adquisición (2 decimales; se guarda con 4) }
+        currentPrice: { type: number, description: Precio actual (Market Service o mock) }
+        priceTimestamp: { type: string, format: date-time, description: timestamp de la cotización usada }
+        costBasis: { type: number, description: quantity × averagePrice }
+        marketValue: { type: number, description: quantity × currentPrice }
+        unrealizedPnL: { type: number, description: marketValue − costBasis }
+        returnPercent: { type: number, description: unrealizedPnL / costBasis × 100 }
+        weightPercent: { type: number, description: marketValue / total marketValue × 100 }
+
+    PortfolioTotals:
+      type: object
+      properties:
+        costBasis: { type: number }
+        marketValue: { type: number }
+        unrealizedPnL: { type: number }
+        returnPercent: { type: number, description: Σ unrealizedPnL / Σ costBasis × 100 (0 si no hay costo) }
+
+    ExecutionRequest:
+      type: object
+      description: Campos mínimos del contrato Order → Portfolio (PDF §4). Los campos adicionales se ignoran.
+      required: [orderId, userId, side, symbol, quantity, executionPrice]
+      properties:
+        orderId: { type: string, maxLength: 64, description: Clave de idempotencia }
+        userId: { type: string, format: uuid, description: user_id del contrato del User Service }
+        side: { type: string, enum: [BUY, SELL] }
+        symbol: { type: string, pattern: '^[A-Za-z][A-Za-z0-9.]{0,9}$', description: Se normaliza a mayúsculas }
+        quantity: { type: integer, format: int64, minimum: 1 }
+        executionPrice: { type: number, minimum: 0.0001, description: Máximo 4 decimales }
+      example:
+        orderId: ord-2026-0001
+        userId: 11111111-1111-4111-8111-111111111111
+        side: BUY
+        symbol: AAPL
+        quantity: 10
+        executionPrice: 191.35
+
+    ExecutionResult:
+      type: object
+      properties:
+        orderId: { type: string }
+        userId: { type: string, format: uuid }
+        side: { type: string, enum: [BUY, SELL] }
+        symbol: { type: string }
+        quantity: { type: integer, format: int64 }
+        executionPrice: { type: number }
+        applied: { type: boolean, description: true si esta llamada modificó la posición }
+        position: { $ref: '#/components/schemas/PositionState' }
+
+    PositionState:
+      type: object
+      description: Posición actual del usuario en ese símbolo. quantity = 0 significa que se cerró.
+      properties:
+        symbol: { type: string }
+        quantity: { type: integer, format: int64, minimum: 0 }
+        averagePrice: { type: number, description: Precio promedio con 4 decimales }
+
+    Problem:
+      type: object
+      description: RFC 9457 (application/problem+json) con la propiedad `code` del equipo
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        code:
+          type: string
+          enum: [UNAUTHENTICATED, FORBIDDEN, USER_ID_REQUIRED, VALIDATION_ERROR, BAD_REQUEST, INSUFFICIENT_POSITION,
+                 EXECUTION_CONFLICT, CONCURRENT_MODIFICATION, MARKET_UNAVAILABLE, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
+
+  responses:
+    BadRequest:
+      description: VALIDATION_ERROR (cuerpo o parámetro inválido, con `errors`) o BAD_REQUEST (JSON mal formado)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: UNAUTHENTICATED - sin token o token inválido (firma, exp, iss, aud, user_id)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: FORBIDDEN (falta el rol o el scope) o USER_ID_REQUIRED (token de servicio en /me)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: INSUFFICIENT_POSITION (venta mayor que la tenencia) o EXECUTION_CONFLICT (orderId repetido con otros datos)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    MarketUnavailable:
+      description: MARKET_UNAVAILABLE - el Market Service no respondió o no devolvió todos los precios
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }

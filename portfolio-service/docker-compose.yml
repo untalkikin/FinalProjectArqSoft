@@ -1,0 +1,43 @@
+# PostgreSQL para desarrollo local del Portfolio Service (credenciales ficticias).
+# Opcional: 'docker compose --profile app up -d --build' levanta además el servicio en un contenedor.
+services:
+  portfolio-db:
+    image: postgres:16-alpine
+    container_name: portfolio-service-db
+    environment:
+      POSTGRES_DB: portfolio_service
+      POSTGRES_USER: portfolio_service
+      POSTGRES_PASSWORD: local-dev-password
+    ports:
+      - "5435:5432"
+    volumes:
+      - portfolio-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portfolio_service -d portfolio_service"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  portfolio-service:
+    profiles: ["app"]
+    build: .
+    container_name: portfolio-service
+    depends_on:
+      portfolio-db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      SERVER_PORT: 8083
+      DB_URL: jdbc:postgresql://portfolio-db:5432/portfolio_service
+      DB_USERNAME: portfolio_service
+      DB_PASSWORD: local-dev-password
+      # Market Service corriendo en el host (puerto 8082). Use MARKET_CLIENT_MODE=mock para la demo aislada.
+      MARKET_CLIENT_MODE: ${MARKET_CLIENT_MODE:-http}
+      MARKET_BASE_URL: http://host.docker.internal:8082
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8083:8083"
+
+volumes:
+  portfolio-db-data:
