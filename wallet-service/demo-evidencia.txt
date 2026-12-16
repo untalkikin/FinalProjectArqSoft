@@ -1,0 +1,41 @@
+
+== 1. Saldo de Ana: disponible y reservado
+{"available": 100000.0, "reserved": 0.0, "total": 100000.0}  -> HTTP 200
+
+== 2. Order registra una orden limitada de compra: 10 AAPL a máximo $105.00 (reserva $1,050.00)
+{"action": "RESERVE", "reservation": {"orderId": "demo-323c0cfc-A", "userId": "11111111-1111-4111-8111-111111111111", "symbol": "AAPL", "quantity": 10, "reservedAmount": 1050.0, "status": "ACTIVE", "executionPrice": null, "settledAmount": null, "createdAt": "2026-12-14T02:05:17.685Z", "updatedAt": "2026-12-14T02:05:17.685Z"}}  -> HTTP 201
+{"available": 98950.0, "reserved": 1050.0, "total": 100000.0}  -> HTTP 200
+
+== 3. La orden se cancela -> la reserva se libera y el disponible se restaura
+{"action": "RELEASE"}  -> HTTP 200
+{"available": 100000.0, "reserved": 0.0, "total": 100000.0}  -> HTTP 200
+   disponible restaurado: True
+
+== 4. Otra orden igual se reserva y se ejecuta a $104.00 -> cobra $1,040.00 y regresan $10.00
+{"action": "SETTLE", "reservation": {"orderId": "demo-2b716259-B", "userId": "11111111-1111-4111-8111-111111111111", "symbol": "AAPL", "quantity": 10, "reservedAmount": 1050.0, "status": "SETTLED", "executionPrice": 104.0, "settledAmount": 1040.0, "createdAt": "2026-12-14T02:05:17.692Z", "updatedAt": "2026-12-14T02:05:17.694Z"}}  -> HTTP 200
+{"available": 98960.0, "reserved": 0.0, "total": 98960.0}  -> HTTP 200
+
+== 5. Historial: los movimientos de la orden ejecutada
+   RELEASE       10.00  disponible    98,960.00  reservado       0.00  orden demo-2b716259-B
+   DEBIT      1,040.00  disponible    98,950.00  reservado      10.00  orden demo-2b716259-B
+   RESERVE    1,050.00  disponible    98,950.00  reservado   1,050.00  orden demo-2b716259-B
+   RELEASE    1,050.00  disponible   100,000.00  reservado       0.00  orden demo-323c0cfc-A
+   RESERVE    1,050.00  disponible    98,950.00  reservado   1,050.00  orden demo-323c0cfc-A
+
+== 6. Order repite el aviso de ejecución (reintento o evento duplicado) -> no se cobra dos veces
+{"action": "SETTLE"}  -> HTTP 200  (Idempotent-Replayed)
+{"available": 98960.0, "reserved": 0.0, "total": 98960.0}  -> HTTP 200
+
+== 7. Saldo insuficiente -> 409 y el saldo no cambia
+{"code": "INSUFFICIENT_FUNDS", "detail": "Saldo disponible de $98,960.00; la orden requiere $10,000,000.00", "available": 98960.0, "required": 10000000.0}  -> HTTP 409
+
+== 8. Casos negativos: sin token (401), inversionista en ruta interna (403), cartera ajena (403)
+{"status": 401, "code": "UNAUTHENTICATED", "detail": "Se requiere un token Bearer válido"}  -> HTTP 401
+{"status": 403, "code": "FORBIDDEN", "detail": "Se requiere el scope wallet:write"}  -> HTTP 403
+{"status": 403, "code": "FORBIDDEN", "detail": "Solo puedes consultar tu propia cartera"}  -> HTTP 403
+
+== 9. Feed interno de eventos (lo consumen Analytics/Notification)
+   #3 FUNDS_RESERVED  {"orderId": "demo-323c0cfc-A", "userId": "11111111-1111-4111-8111-111111111111", "symbol": "AAPL", "quantity": 10, "amount": 1050.0, "timestamp": "2026-12-14T02:05:17.685Z"}
+   #4 FUNDS_RELEASED  {"orderId": "demo-323c0cfc-A", "userId": "11111111-1111-4111-8111-111111111111", "amount": 1050.0, "timestamp": "2026-12-14T02:05:17.689Z"}
+   #5 FUNDS_RESERVED  {"orderId": "demo-2b716259-B", "userId": "11111111-1111-4111-8111-111111111111", "symbol": "AAPL", "quantity": 10, "amount": 1050.0, "timestamp": "2026-12-14T02:05:17.692Z"}
+   #6 FUNDS_SETTLED   {"orderId": "demo-2b716259-B", "userId": "11111111-1111-4111-8111-111111111111", "symbol": "AAPL", "quantity": 10, "executionPrice": 104.0, "amount": 1040.0, "released": 10.0, "timestamp": "2026-12-14T02:05:17.694Z"}

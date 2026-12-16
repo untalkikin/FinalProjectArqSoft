@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StockMarket 2.0 · Panel de actividad</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2433; --muted:#667085; --line:#e4e7ec; --buy:#127a4a; --sell:#b42318; --accent:#1f4fd1; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:18px 28px; background:#14213d; color:#fff; display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:20px; } header span { color:#c7d2fe; font-size:13px; }
+  main { display:grid; grid-template-columns: 340px 1fr; gap:18px; padding:18px 28px; max-width:1300px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:18px; }
+  h2 { font-size:15px; margin:0 0 12px; } h3 { font-size:13px; margin:14px 0 6px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  label { display:block; font-size:12px; color:var(--muted); margin:8px 0 3px; }
+  input, select, textarea { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:6px; font:inherit; background:#fff; }
+  textarea { height:64px; font-family:ui-monospace, monospace; font-size:11px; }
+  .row { display:flex; gap:8px; } .row > * { flex:1; }
+  button { margin-top:10px; padding:8px 12px; border:0; border-radius:6px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
+  button.secondary { background:#eef2ff; color:var(--accent); } button.small { margin:0; padding:4px 8px; font-size:12px; }
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .card { border:1px solid var(--line); border-radius:8px; padding:12px; }
+  .card .big { font-size:26px; font-weight:650; } .buy .big { color:var(--buy); } .sell .big { color:var(--sell); }
+  .card .sub { color:var(--muted); font-size:12px; }
+  table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:7px 6px; border-bottom:1px solid var(--line); }
+  th { font-size:12px; color:var(--muted); font-weight:600; } td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .notif { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:8px; display:flex; gap:10px; justify-content:space-between; align-items:flex-start; }
+  .notif.unread { border-left:4px solid var(--accent); background:#f8faff; }
+  .notif .meta { color:var(--muted); font-size:12px; }
+  .badge { display:inline-block; min-width:20px; padding:1px 7px; border-radius:10px; background:var(--accent); color:#fff; font-size:12px; text-align:center; }
+  .msg { margin-top:10px; font-size:12px; padding:8px; border-radius:6px; background:#f2f4f7; white-space:pre-wrap; word-break:break-word; }
+  .msg.error { background:#fef3f2; color:var(--sell); } .msg.ok { background:#ecfdf3; color:var(--buy); }
+  details pre { font-size:11px; background:#f2f4f7; padding:10px; border-radius:6px; overflow:auto; }
+  .muted { color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Panel de actividad y notificaciones</h1>
+  <span>StockMarket 2.0 · Analytics &amp; Notification Service</span>
+</header>
+<main>
+  <div>
+    <section>
+      <h2>1. Sesión</h2>
+      <label for="token">JWT de usuario (Bearer)</label>
+      <textarea id="token" placeholder="Pegue un token o use los botones del perfil local"></textarea>
+      <div class="row">
+        <button class="secondary" onclick="devToken('11111111-1111-4111-8111-111111111111','local-ana')">Token Ana</button>
+        <button class="secondary" onclick="devToken('22222222-2222-4222-8222-222222222222','local-bruno')">Token Bruno</button>
+      </div>
+      <div id="sessionMsg" class="msg muted">Los botones usan POST /dev/tokens (solo perfil local).</div>
+    </section>
+
+    <section>
+      <h2>2. Simular eventos (perfil local)</h2>
+      <p class="muted" style="margin:0">Publica en <code>POST /internal/v1/events</code> con un token de servicio, como haría Order o Market.</p>
+      <div class="row">
+        <div><label for="symbol">Símbolo</label><input id="symbol" value="AAPL"></div>
+        <div><label for="side">Lado</label><select id="side"><option>BUY</option><option>SELL</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="qty">Cantidad</label><input id="qty" type="number" value="10" min="1"></div>
+        <div><label for="price">Precio</label><input id="price" type="number" value="230.50" step="0.01"></div>
+      </div>
+      <button onclick="sendOrder()">Ejecutar orden</button>
+      <button class="secondary" onclick="resendLast()">Reenviar último evento</button>
+      <div class="row">
+        <div><label for="target">Precio objetivo de la alerta</label><input id="target" type="number" value="225" step="0.01"></div>
+      </div>
+      <button class="secondary" onclick="sendAlert()">Disparar alerta de precio</button>
+      <div id="eventMsg" class="msg muted">Sin eventos enviados.</div>
+    </section>
+  </div>
+
+  <div>
+    <section>
+      <h2>3. Resumen del periodo</h2>
+      <div class="row">
+        <div><label for="from">Desde</label><input id="from" type="date"></div>
+        <div><label for="to">Hasta (incluido)</label><input id="to" type="date"></div>
+        <div><label for="rankBy">Ranking por</label>
+          <select id="rankBy"><option value="operations">Nº de operaciones</option><option value="quantity">Acciones negociadas</option><option value="amount">Importe</option></select></div>
+      </div>
+      <button onclick="loadSummary()">Consultar resumen</button>
+      <div id="summary" style="margin-top:14px"></div>
+    </section>
+
+    <section>
+      <h2>4. Notificaciones <span id="unread" class="badge">0</span></h2>
+      <div id="notifications" class="muted">Obtenga un token para ver sus notificaciones.</div>
+    </section>
+  </div>
+</main>
+
+<script>
+  let lastEvent = null;
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => Number(n).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  const today = new Date();
+  $('to').value = today.toISOString().slice(0, 10);
+  $('from').value = new Date(today.getTime() - 60 * 86400000).toISOString().slice(0, 10);
+
+  function currentUserId() {
+    try {
+      const payload = JSON.parse(atob($('token').value.trim().split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      return payload.user_id || payload.sub;
+    } catch (e) { return null; }
+  }
+
+  async function call(method, url, body, token) {
+    const res = await fetch(url, {
+      method,
+      headers: Object.assign({ 'Authorization': 'Bearer ' + (token ?? $('token').value.trim()) },
+                             body ? { 'Content-Type': 'application/json' } : {}),
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const text = await res.text();
+    let data = null; try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+    if (!res.ok) {
+      const detail = data && data.code ? `${data.code}: ${data.detail}` + (data.errors ? '\n' + data.errors.map(e => `· ${e.field}: ${e.message}`).join('\n') : '') : text;
+      throw new Error(`HTTP ${res.status} — ${detail}`);
+    }
+    return { status: res.status, data };
+  }
+
+  function show(el, text, kind) { el.className = 'msg ' + (kind || ''); el.textContent = text; }
+
+  async function devToken(userId, sub) {
+    try {
+      const res = await fetch(`/dev/tokens?sub=${sub}&userId=${userId}`, { method: 'POST' });
+      if (!res.ok) throw new Error('HTTP ' + res.status + ' (¿perfil local activo?)');
+      $('token').value = (await res.json()).access_token;
+      show($('sessionMsg'), 'Token de ' + sub + ' listo (user_id ' + userId + ').', 'ok');
+      loadSummary(); loadNotifications();
+    } catch (e) { show($('sessionMsg'), e.message, 'error'); }
+  }
+
+  async function serviceToken() {
+    const res = await fetch('/dev/tokens?sub=order-service&scope=events:publish', { method: 'POST' });
+    if (!res.ok) throw new Error('No se pudo obtener el token de servicio (HTTP ' + res.status + ')');
+    return (await res.json()).access_token;
+  }
+
+  async function publish(event) {
+    const msg = $('eventMsg');
+    try {
+      const r = await call('POST', '/internal/v1/events', event, await serviceToken());
+      show(msg, `HTTP ${r.status} → ${r.data.outcome}\neventId: ${r.data.eventId}`, r.data.outcome === 'PROCESSED' ? 'ok' : '');
+      loadSummary(); loadNotifications();
+    } catch (e) { show(msg, e.message, 'error'); }
+  }
+
+  function sendOrder() {
+    const userId = currentUserId();
+    if (!userId) { show($('eventMsg'), 'Primero obtenga un token de usuario (paso 1).', 'error'); return; }
+    const id = crypto.randomUUID();
+    lastEvent = {
+      eventId: 'evt-' + id, eventType: 'ORDER_EXECUTED', occurredAt: new Date().toISOString(),
+      payload: { orderId: 'ord-' + id.slice(0, 8), userId, symbol: $('symbol').value, side: $('side').value,
+                 quantity: Number($('qty').value), executionPrice: Number($('price').value), status: 'EXECUTED' }
+    };
+    publish(lastEvent);
+  }
+
+  function resendLast() {
+    if (!lastEvent) { show($('eventMsg'), 'Aún no hay un evento que reenviar.', 'error'); return; }
+    publish(lastEvent);
+  }
+
+  function sendAlert() {
+    const userId = currentUserId();
+    if (!userId) { show($('eventMsg'), 'Primero obtenga un token de usuario (paso 1).', 'error'); return; }
+    publish({
+      eventId: 'evt-' + crypto.randomUUID(), eventType: 'PRICE_ALERT_TRIGGERED', occurredAt: new Date().toISOString(),
+      payload: { symbol: $('symbol').value, currentPrice: Number($('price').value), targetPrice: Number($('target').value), userId }
+    });
+  }
+
+  async function loadSummary() {
+    const box = $('summary');
+    const from = new Date($('from').value + 'T00:00:00Z').toISOString();
+    const to = new Date(new Date($('to').value + 'T00:00:00Z').getTime() + 86400000).toISOString();
+    try {
+      const { data } = await call('GET', `/api/v1/analytics/summary?from=${from}&to=${to}&rankBy=${$('rankBy').value}`);
+      const t = data.totals, p = data.processing;
+      const rows = data.topSymbols.map(s => `<tr><td>${s.rank}</td><td><b>${esc(s.symbol)}</b></td>
+          <td class="num">${s.operations}</td><td class="num">${s.quantity}</td><td class="num">${fmt(s.amount)}</td></tr>`).join('')
+          || '<tr><td colspan="5" class="muted">Sin operaciones en el periodo.</td></tr>';
+      box.innerHTML = `
+        <div class="cards">
+          <div class="card buy"><div class="sub">Compras</div><div class="big">${t.buys.operations}</div>
+            <div class="sub">${t.buys.quantity} acciones · ${fmt(t.buys.amount)}</div></div>
+          <div class="card sell"><div class="sub">Ventas</div><div class="big">${t.sells.operations}</div>
+            <div class="sub">${t.sells.quantity} acciones · ${fmt(t.sells.amount)}</div></div>
+        </div>
+        <h3>Top ${data.topSymbols.length} acciones por volumen de operaciones</h3>
+        <table><thead><tr><th>#</th><th>Símbolo</th><th class="num">Operaciones</th><th class="num">Acciones</th><th class="num">Importe</th></tr></thead>
+          <tbody>${rows}</tbody></table>
+        <h3>Evidencia de MapReduce</h3>
+        <div class="muted">${p.mapReduce.inputRecords} registros de entrada (${p.mapReduce.csvRecords} del CSV, ${p.mapReduce.eventRecords} de eventos)
+          → ${p.mapReduce.recordsInPeriod} ejecutados en el periodo → ${p.mapReduce.mapOutputPairs} pares emitidos en map
+          → ${p.mapReduce.distinctSymbols} claves en reduce. CSV: ${p.csv.available ? p.csv.validRows + ' filas válidas, ' + p.csv.rejectedRows + ' descartadas' : 'no disponible (' + esc(p.csv.error) + ')'}.</div>
+        <details><summary class="muted">Respuesta JSON</summary><pre>${esc(JSON.stringify(data, null, 2))}</pre></details>`;
+    } catch (e) { box.innerHTML = `<div class="msg error">${esc(e.message)}</div>`; }
+  }
+
+  async function loadNotifications() {
+    const box = $('notifications');
+    if (!$('token').value.trim()) return;
+    try {
+      const { data } = await call('GET', '/api/v1/notifications?limit=20');
+      $('unread').textContent = data.unreadCount;
+      box.className = '';
+      box.innerHTML = data.items.map(n => `
+        <div class="notif ${n.read ? '' : 'unread'}">
+          <div><b>${esc(n.title)}</b><div>${esc(n.message)}</div>
+            <div class="meta">${n.type} · ${new Date(n.createdAt).toLocaleString('es-MX')}</div></div>
+          ${n.read ? '<span class="meta">Leída</span>' : `<button class="small secondary" onclick="markRead('${n.notificationId}')">Marcar leída</button>`}
+        </div>`).join('') || '<div class="muted">No tiene notificaciones.</div>';
+    } catch (e) { box.innerHTML = `<div class="msg error">${esc(e.message)}</div>`; }
+  }
+
+  async function markRead(id) {
+    try { await call('PATCH', `/api/v1/notifications/${id}/read`); loadNotifications(); }
+    catch (e) { $('notifications').insertAdjacentHTML('afterbegin', `<div class="msg error">${esc(e.message)}</div>`); }
+  }
+
+  setInterval(loadNotifications, 5000);
+</script>
+</body>
+</html>

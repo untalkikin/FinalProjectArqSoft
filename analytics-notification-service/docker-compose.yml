@@ -1,0 +1,22 @@
+# PostgreSQL para desarrollo local del Analytics & Notification Service (credenciales ficticias).
+# Puerto 5434 para no chocar con user-service (5433).
+services:
+  analytics-db:
+    image: postgres:16-alpine
+    container_name: analytics-service-db
+    environment:
+      POSTGRES_DB: analytics_service
+      POSTGRES_USER: analytics_service
+      POSTGRES_PASSWORD: local-dev-password
+    ports:
+      - "5434:5432"
+    volumes:
+      - analytics-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U analytics_service -d analytics_service"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  analytics-db-data:
