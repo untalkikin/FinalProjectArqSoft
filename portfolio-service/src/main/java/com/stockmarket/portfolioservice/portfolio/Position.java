@@ -34,6 +34,10 @@ public class Position {
     @Column(name = "average_price", nullable = false, precision = 19, scale = 4)
     private BigDecimal averagePrice;
 
+    /** Títulos apartados por órdenes de venta pendientes. Disponible para vender = quantity − reservedQuantity. */
+    @Column(name = "reserved_quantity", nullable = false)
+    private long reservedQuantity;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
@@ -58,16 +62,48 @@ public class Position {
     }
 
     /**
-     * Aplica una venta ejecutada: resta la cantidad y conserva el promedio.
+     * Aplica una venta ejecutada SIN reserva previa: resta la cantidad y conserva el promedio. Solo puede vender
+     * títulos libres; los apartados para otras órdenes no se tocan.
      *
-     * @return {@code false} si no hay suficientes acciones (no se modifica nada)
+     * @return {@code false} si no hay suficientes acciones disponibles (no se modifica nada)
      */
     public boolean applySell(long soldQuantity) {
-        if (soldQuantity <= 0 || soldQuantity > quantity) {
+        if (soldQuantity <= 0 || soldQuantity > availableQuantity()) {
             return false;
         }
         this.quantity -= soldQuantity;
         return true;
+    }
+
+    /** Aparta títulos para una venta pendiente. @return {@code false} si no hay suficientes disponibles. */
+    public boolean reserve(long shares) {
+        if (shares <= 0 || shares > availableQuantity()) {
+            return false;
+        }
+        this.reservedQuantity += shares;
+        return true;
+    }
+
+    /** Devuelve a disponibles los títulos de una venta cancelada. */
+    public void releaseReserved(long shares) {
+        if (shares <= 0 || shares > reservedQuantity) {
+            throw new IllegalStateException("La posición no tiene " + shares + " títulos reservados");
+        }
+        this.reservedQuantity -= shares;
+    }
+
+    /** Ejecuta una venta que tenía títulos reservados: salen de la tenencia y de lo reservado a la vez. */
+    public void applyReservedSell(long shares) {
+        releaseReserved(shares);
+        this.quantity -= shares;
+    }
+
+    public long availableQuantity() {
+        return quantity - reservedQuantity;
+    }
+
+    public long getReservedQuantity() {
+        return reservedQuantity;
     }
 
     public boolean isClosed() {

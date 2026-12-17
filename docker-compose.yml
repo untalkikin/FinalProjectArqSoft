@@ -1,0 +1,246 @@
+# StockMarket 2.0 — sistema completo: 6 microservicios, cada uno con SU base de datos.
+#
+#   docker compose up --build -d        # primera vez (compila las imágenes, ~5-10 min)
+#   docker compose ps                   # todos deben quedar "healthy"
+#   docker compose logs -f              # peticiones de todos los servicios (HTTP IN / HTTP OUT)
+#   docker compose down                 # detener (los datos se conservan en volúmenes)
+#   docker compose down -v              # detener Y BORRAR todos los datos (incluida la clave JWT)
+#
+# Seguridad (modo integración, NO perfil local):
+#   * User Service firma los JWT con RS256. La clave privada la genera 'jwt-keygen' dentro del volumen jwt-keys
+#     (nunca se sube a git). Los demás servicios validan con la JWKS pública: http://user-service:8081/.well-known/jwks.json
+#   * Order y Analytics obtienen tokens de servicio (client credentials) de User Service.
+#   * Las credenciales de abajo son FICTICIAS de desarrollo; cámbielas en un archivo .env (ver .env.example).
+#
+# Puertos publicados solo en 127.0.0.1:
+#   User 8081 · Market 8082 · Order 8083 · Portfolio 8084 · Wallet 8085 · Analytics 8086
+#   PostgreSQL: user 5433 · market 5434 · portfolio 5435 · analytics 5436 · order 5437   (Wallet: SQLite en volumen)
+name: stockmarket
+
+x-jwt: &jwt
+  JWT_ISSUER: ${JWT_ISSUER:-stockmarket}
+  JWT_AUDIENCES: ${JWT_AUDIENCES:-stockmarket}
+  JWT_JWK_SET_URI: http://user-service:8081/.well-known/jwks.json
+  IDENTITY_USER_ID_CLAIM: user_id
+
+x-db-health: &db-health
+  interval: 3s
+  timeout: 3s
+  retries: 30
+
+# Salud de los servicios Java sin depender de curl en la imagen: petición HTTP con /dev/tcp de bash.
+x-app-health: &app-health
+  interval: 5s
+  timeout: 3s
+  retries: 60
+  start_period: 20s
+
+services:
+  # ------------------------------------------------------------------ clave de firma JWT (una sola vez)
+  jwt-keygen:
+    image: alpine/openssl:latest
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        if [ -s /keys/jwt-signing.pem ]; then echo "Clave JWT existente: se reutiliza";
+        else openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out /keys/jwt-signing.pem
+        && echo "Clave JWT generada"; fi;
+        chown 10001:10001 /keys/jwt-signing.pem && chmod 600 /keys/jwt-signing.pem
+    volumes:
+      - jwt-keys:/keys
+    restart: "no"
+
+  # ------------------------------------------------------------------ bases de datos (una por servicio)
+  user-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: user_service
+      POSTGRES_USER: user_service
+      POSTGRES_PASSWORD: ${USER_DB_PASSWORD:-local-dev-password}
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [user-db-data:/var/lib/postgresql/data]
+    healthcheck:
+      <<: *db-health
+      test: ["CMD-SHELL", "pg_isready -U user_service -d user_service"]
+
+  market-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: market_service
+      POSTGRES_USER: market_service
+      POSTGRES_PASSWORD: ${MARKET_DB_PASSWORD:-local-dev-password}
+    ports: ["127.0.0.1:5434:5432"]
+    volumes: [market-db-data:/var/lib/postgresql/data]
+    healthcheck:
+      <<: *db-health
+      test: ["CMD-SHELL", "pg_isready -U market_service -d market_service"]
+
+  portfolio-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: portfolio_service
+      POSTGRES_USER: portfolio_service
+      POSTGRES_PASSWORD: ${PORTFOLIO_DB_PASSWORD:-local-dev-password}
+    ports: ["127.0.0.1:5435:5432"]
+    volumes: [portfolio-db-data:/var/lib/postgresql/data]
+    healthcheck:
+      <<: *db-health
+      test: ["CMD-SHELL", "pg_isready -U portfolio_service -d portfolio_service"]
+
+  analytics-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: analytics_service
+      POSTGRES_USER: analytics_service
+      POSTGRES_PASSWORD: ${ANALYTICS_DB_PASSWORD:-local-dev-password}
+    ports: ["127.0.0.1:5436:5432"]
+    volumes: [analytics-db-data:/var/lib/postgresql/data]
+    healthcheck:
+      <<: *db-health
+      test: ["CMD-SHELL", "pg_isready -U analytics_service -d analytics_service"]
+
+  order-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: order_service
+      POSTGRES_USER: order_service
+      POSTGRES_PASSWORD: ${ORDER_DB_PASSWORD:-local-dev-password}
+    ports: ["127.0.0.1:5437:5432"]
+    volumes: [order-db-data:/var/lib/postgresql/data]
+    healthcheck:
+      <<: *db-health
+      test: ["CMD-SHELL", "pg_isready -U order_service -d order_service"]
+
+  # ------------------------------------------------------------------ Estudiante 1 · User Service (emisor JWT)
+  user-service:
+    build: ./user-service
+    depends_on:
+      user-db: { condition: service_healthy }
+      jwt-keygen: { condition: service_completed_successfully }
+    environment:
+      <<: *jwt
+      JWT_JWK_SET_URI: ""                       # User valida con su propia clave pública
+      JWT_SIGNING_KEY_PATH: /keys/jwt-signing.pem
+      JWT_ACCESS_TOKEN_TTL: ${JWT_ACCESS_TOKEN_TTL:-PT1H}
+      DB_URL: jdbc:postgresql://user-db:5432/user_service
+      DB_USERNAME: user_service
+      DB_PASSWORD: ${USER_DB_PASSWORD:-local-dev-password}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@stockmarket.test}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin12345}
+      ORDER_SERVICE_CLIENT_SECRET: ${ORDER_SERVICE_CLIENT_SECRET:-dev-order-service-secret}
+      ANALYTICS_SERVICE_CLIENT_SECRET: ${ANALYTICS_SERVICE_CLIENT_SECRET:-dev-analytics-service-secret}
+      WALLET_BASE_URL: http://wallet-service:8085
+    volumes:
+      - jwt-keys:/keys:ro
+    ports: ["127.0.0.1:8081:8081"]
+    healthcheck:
+      <<: *app-health
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8081 && printf \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q UP <&3'"]
+
+  # ------------------------------------------------------------------ Estudiante 2 · Market Service
+  market-service:
+    build: ./market-service
+    depends_on:
+      market-db: { condition: service_healthy }
+    environment:
+      <<: *jwt
+      DB_URL: jdbc:postgresql://market-db:5432/market_service
+      DB_USERNAME: market_service
+      DB_PASSWORD: ${MARKET_DB_PASSWORD:-local-dev-password}
+      MARKET_SIMULATOR_ENABLED: ${MARKET_SIMULATOR_ENABLED:-true}
+      MARKET_SIMULATOR_INTERVAL_MS: ${MARKET_SIMULATOR_INTERVAL_MS:-5000}
+    ports: ["127.0.0.1:8082:8082"]
+    healthcheck:
+      <<: *app-health
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8082 && printf \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q UP <&3'"]
+
+  # ------------------------------------------------------------------ Estudiante 4 · Wallet Service (Python)
+  wallet-service:
+    build: ./wallet-service
+    environment:
+      <<: *jwt
+      WALLET_PROFILE: integration               # no 'local': solo RS256/JWKS, sin /dev/tokens ni datos de prueba
+      WALLET_DB_PATH: /data/wallet.db
+      WALLET_INITIAL_BALANCE: ${WALLET_INITIAL_BALANCE:-100000.00}
+      PYTHONUNBUFFERED: "1"                     # logs inmediatos en 'docker compose logs'
+    volumes:
+      - wallet-data:/data
+    ports: ["127.0.0.1:8085:8085"]
+    healthcheck:
+      <<: *app-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8085/actuator/health', timeout=2)"]
+
+  # ------------------------------------------------------------------ Estudiante 5 · Portfolio Service
+  portfolio-service:
+    build: ./portfolio-service
+    depends_on:
+      portfolio-db: { condition: service_healthy }
+    environment:
+      <<: *jwt
+      SERVER_PORT: 8084
+      DB_URL: jdbc:postgresql://portfolio-db:5432/portfolio_service
+      DB_USERNAME: portfolio_service
+      DB_PASSWORD: ${PORTFOLIO_DB_PASSWORD:-local-dev-password}
+      MARKET_CLIENT_MODE: http
+      MARKET_BASE_URL: http://market-service:8082
+    ports: ["127.0.0.1:8084:8084"]
+    healthcheck:
+      <<: *app-health
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8084 && printf \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q UP <&3'"]
+
+  # ------------------------------------------------------------------ Estudiante 3 · Order Service (orquestador)
+  order-service:
+    build: ./order-service
+    depends_on:
+      order-db: { condition: service_healthy }
+      user-service: { condition: service_healthy }
+      wallet-service: { condition: service_healthy }
+      portfolio-service: { condition: service_healthy }
+      market-service: { condition: service_healthy }
+    environment:
+      <<: *jwt
+      DB_URL: jdbc:postgresql://order-db:5432/order_service
+      DB_USERNAME: order_service
+      DB_PASSWORD: ${ORDER_DB_PASSWORD:-local-dev-password}
+      USER_SERVICE_URL: http://user-service:8081
+      ORDER_SERVICE_CLIENT_ID: order-service
+      ORDER_SERVICE_CLIENT_SECRET: ${ORDER_SERVICE_CLIENT_SECRET:-dev-order-service-secret}
+      WALLET_URL: http://wallet-service:8085
+      PORTFOLIO_URL: http://portfolio-service:8084
+      MARKET_URL: http://market-service:8082
+    ports: ["127.0.0.1:8083:8083"]
+    healthcheck:
+      <<: *app-health
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8083 && printf \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q UP <&3'"]
+
+  # ------------------------------------------------------------------ Estudiante 6 · Analytics & Notification
+  analytics-service:
+    build: ./analytics-notification-service
+    depends_on:
+      analytics-db: { condition: service_healthy }
+      user-service: { condition: service_healthy }
+      order-service: { condition: service_healthy }
+      market-service: { condition: service_healthy }
+    environment:
+      <<: *jwt
+      DB_URL: jdbc:postgresql://analytics-db:5432/analytics_service
+      DB_USERNAME: analytics_service
+      DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:-local-dev-password}
+      USER_SERVICE_URL: http://user-service:8081
+      ANALYTICS_SERVICE_CLIENT_ID: analytics-service
+      ANALYTICS_SERVICE_CLIENT_SECRET: ${ANALYTICS_SERVICE_CLIENT_SECRET:-dev-analytics-service-secret}
+      ORDER_URL: http://order-service:8083
+      MARKET_URL: http://market-service:8082
+    ports: ["127.0.0.1:8086:8086"]
+    healthcheck:
+      <<: *app-health
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8086 && printf \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q UP <&3'"]
+
+volumes:
+  jwt-keys:
+  user-db-data:
+  market-db-data:
+  portfolio-db-data:
+  analytics-db-data:
+  order-db-data:
+  wallet-data:

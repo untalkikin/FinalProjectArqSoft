@@ -1,4 +1,6 @@
-# PostgreSQL para desarrollo local del User Service (credenciales ficticias).
+# User Service + PostgreSQL para desarrollo local y la demo (credenciales y secretos FICTICIOS).
+#   docker compose up -d --build      -> base de datos (localhost:5433) y servicio (http://localhost:8081)
+#   docker compose up -d user-db      -> solo la base, para ejecutar el servicio con ./mvnw spring-boot:run
 services:
   user-db:
     image: postgres:16-alpine
@@ -16,6 +18,23 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  user-service:
+    build: .
+    container_name: user-service
+    depends_on:
+      user-db:
+        condition: service_healthy
+    environment:
+      # Perfil local: HS256 con el secreto compartido por Market, Order, Wallet y Analytics, /dev/tokens y
+      # usuarios de prueba (ana@, bruno@ y admin@stockmarket.local).
+      SPRING_PROFILES_ACTIVE: local
+      SERVER_PORT: 8081
+      DB_URL: jdbc:postgresql://user-db:5432/user_service
+      DB_USERNAME: user_service
+      DB_PASSWORD: local-dev-password
+    ports:
+      - "8081:8081"
 
 volumes:
   user-db-data:

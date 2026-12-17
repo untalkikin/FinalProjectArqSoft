@@ -30,10 +30,21 @@ Campos y reglas:
 
 ## Transporte
 
-`POST /internal/v1/events` con un token de servicio que tenga el scope `events:publish`. Es la opción que no exige
-infraestructura nueva (regla del enunciado). Si el equipo conecta el Broker/Bus del proyecto intermedio, su
-listener solo tiene que deserializar el mismo sobre y llamar a `EventProcessingService.process(...)`: la validación y
-la deduplicación son las mismas.
+**Principal: consulta (polling) de los feeds de los productores** (`integration/EventFeedPoller`, cada 3 s), con un
+token de servicio del cliente `analytics-service` (scopes `orders:events:read market:events:read`):
+
+| Feed | Se lee | Se traduce a |
+|---|---|---|
+| Order `GET /internal/v1/events?after&limit` | solo `type = OrderExecuted` (Pending/Cancelled/Rejected se saltan) | `eventType = ORDER_EXECUTED`, `data` → `payload`, `timestamp` → `occurredAt` |
+| Market `GET /internal/v1/market/events?after&limit&type=PRICE_ALERT_TRIGGERED` | `PRICE_ALERT_TRIGGERED` | mismo tipo, `data` → `payload` |
+
+Cada feed guarda su cursor (`sequence`) en `consumer_cursors` **después** de procesar cada evento; si Analytics se cae,
+relee y `processed_events` descarta los `eventId` ya aplicados. Un evento que no cumple el contrato se registra como
+aviso y se salta (no bloquea el feed); si falla la base de datos, la ronda se corta sin avanzar el cursor.
+
+**Alternativa: `POST /internal/v1/events`** con un token de servicio que tenga el scope `events:publish`, para que un
+productor empuje un evento con este mismo sobre. Ambas vías llaman a `EventProcessingService.process(...)`: la
+validación y la deduplicación son las mismas.
 
 ## Garantías del consumidor
 

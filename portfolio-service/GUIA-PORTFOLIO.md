@@ -37,7 +37,7 @@ En otra terminal (Git Bash):
 
 ```bash
 cd portfolio-service
-curl http://localhost:8083/actuator/health        # {"status":"UP"}
+curl http://localhost:8084/actuator/health        # {"status":"UP"}
 ./scripts/demo.sh                                 # demostración completa
 ```
 
@@ -89,7 +89,7 @@ curl http://localhost:8083/actuator/health        # {"status":"UP"}
 | `jq` | Que la demo muestre el JSON formateado | Opcional |
 | Market Service en `:8082` | Precios reales en lugar del mock | Opcional |
 
-Puertos del equipo: User 8081/5433, Market 8082/5434, **Portfolio 8083/5435**. No chocan entre sí.
+Puertos del equipo: User 8081/5433, Market 8082/5434, **Portfolio 8084/5435** (Order usa 8083). No chocan entre sí.
 
 ---
 
@@ -130,7 +130,7 @@ En bash: `MARKET_CLIENT_MODE=mock ./mvnw spring-boot:run -Dspring-boot.run.profi
 Comprobar que está arriba:
 
 ```bash
-curl http://localhost:8083/actuator/health     # {"status":"UP"}
+curl http://localhost:8084/actuator/health     # {"status":"UP"}
 ```
 
 ### 3.3 Todo en contenedores (opcional)
@@ -145,7 +145,7 @@ Con el perfil `local` todo tiene un valor por defecto ficticio. Las variables pr
 
 | Variable | Valor en `local` | Descripción |
 |---|---|---|
-| `SERVER_PORT` | `8083` | Puerto HTTP |
+| `SERVER_PORT` | `8084` | Puerto HTTP |
 | `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | `jdbc:postgresql://localhost:5435/portfolio_service` / `portfolio_service` / `local-dev-password` | PostgreSQL |
 | `JWT_SECRET` | `local-dev-secret-change-me-0123456789abcdef` | HS256, **solo en `local`** (igual en todos los servicios) |
 | `JWT_ISSUER` / `JWT_AUDIENCES` | `stockmarket-local` / `stockmarket` | `iss` y `aud` exigidos |
@@ -239,7 +239,7 @@ ni el Market Service. Usan el mock acordado y parten de un portafolio vacío en 
 ### 5.2 Paso a paso en PowerShell
 
 ```powershell
-$P = "http://localhost:8083"
+$P = "http://localhost:8084"
 
 # Tokens de desarrollo (solo perfil local)
 $ANA   = (Invoke-RestMethod -Method Post "$P/dev/tokens").access_token
@@ -431,7 +431,7 @@ src/main/java/com/stockmarket/portfolioservice/
 | `.\mvnw.cmd test` falla con "Could not find a valid Docker environment" | Docker no está en ejecución | Inicie Docker Desktop o ejecute solo las pruebas sin Docker |
 | `/dev/tokens` responde 404 | No se activó el perfil `local` | Añada `"-Dspring-boot.run.profiles=local"` |
 | 401 con un token válido de otro servicio | Distinto `JWT_SECRET`, `iss` o `aud` | Use los valores por defecto de `local` en todos los servicios |
-| Puerto 8083 ocupado | Otra instancia en marcha | Deténgala o cambie `SERVER_PORT` |
+| Puerto 8084 ocupado | Otra instancia en marcha | Deténgala o cambie `SERVER_PORT` |
 | `demo.sh` no se ejecuta en PowerShell | Es un script de bash | Ejecútelo desde Git Bash o use los comandos de §5.2 |
 
 ---

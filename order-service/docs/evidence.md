@@ -1,5 +1,9 @@
 # Evidencia de ejecución individual
 
+> **Histórico.** Este registro corresponde a la versión individual con Wallet/Portfolio simulados (y `scripts/demo.py`),
+> ya reemplazada por la integración real. La versión actual se prueba con `./mvnw verify` (49 pruebas) y con
+> `scripts/e2e.py` en la raíz del repositorio, contra los 6 servicios.
+
 Ejecución real del módulo el **14 de diciembre de 2026**, con JDK 21 y Spring Boot 3.5.6. Datos ficticios exclusivamente. No es evidencia de integración con los servicios remotos del equipo.
 
 ## Pruebas automatizadas

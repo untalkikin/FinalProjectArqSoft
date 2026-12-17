@@ -5,12 +5,16 @@ import com.stockmarket.portfolioservice.portfolio.PortfolioCalculator;
 import com.stockmarket.portfolioservice.portfolio.Position;
 import com.stockmarket.portfolioservice.portfolio.PositionId;
 import com.stockmarket.portfolioservice.portfolio.PositionRepository;
+import com.stockmarket.portfolioservice.reservation.ShareReservationService;
+import com.stockmarket.portfolioservice.reservation.ShareReservationService.Reservation;
 import java.math.BigDecimal;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
  *       "Evento duplicado"). Si llegan dos copias a la vez, PostgreSQL hace esperar a la segunda hasta que la primera
  *       confirma, y entonces la segunda ve el conflicto.</li>
  *   <li>Se bloquea la fila de la posición ({@code SELECT ... FOR UPDATE}) y se aplica la compra o la venta.</li>
+ *   <li>Venta con reserva (Order apartó los títulos al crear la orden): consume la reserva y la marca SETTLED.
+ *       Venta sin reserva: solo puede usar títulos libres (los apartados para otras órdenes no se tocan).</li>
  *   <li>Si la venta supera la tenencia se lanza {@code INSUFFICIENT_POSITION}: la transacción se revierte completa,
  *       incluido el registro del {@code orderId} (no queda una operación a medias).</li>
  * </ol>
@@ -36,10 +42,12 @@ public class ExecutionService {
 
     private final JdbcTemplate jdbc;
     private final PositionRepository positions;
+    private final ShareReservationService reservations;
 
-    public ExecutionService(JdbcTemplate jdbc, PositionRepository positions) {
+    public ExecutionService(JdbcTemplate jdbc, PositionRepository positions, ShareReservationService reservations) {
         this.jdbc = jdbc;
         this.positions = positions;
+        this.reservations = reservations;
     }
 
     public record Result(ExecutionResponse response, boolean applied) {
@@ -75,9 +83,25 @@ public class ExecutionService {
             position.applyBuy(quantity, price);
         } else {
             position = positions.findForUpdate(userId, symbol).orElse(null);
-            long held = position == null ? 0 : position.getQuantity();
-            if (position == null || !position.applySell(quantity)) {
-                throw PortfolioException.insufficientPosition(symbol, held, quantity);
+            Optional<Reservation> reservation = reservations.findForUpdate(request.orderId());
+            if (reservation.isPresent()) {
+                // Venta con títulos apartados por Order al crear la orden: se consumen esos títulos.
+                Reservation r = reservation.get();
+                if (r.status() != ShareReservationService.Status.ACTIVE) {
+                    throw new PortfolioException(HttpStatus.CONFLICT, "RESERVATION_NOT_ACTIVE",
+                            "La reserva de la orden " + request.orderId() + " está " + r.status()
+                                    + "; no se puede ejecutar la venta");
+                }
+                if (!r.userId().equals(userId) || !r.symbol().equals(symbol) || r.quantity() != quantity) {
+                    throw PortfolioException.orderIdConflict(request.orderId());
+                }
+                position.applyReservedSell(quantity);
+                reservations.markSettled(request.orderId());
+            } else {
+                long available = position == null ? 0 : position.availableQuantity();
+                if (position == null || !position.applySell(quantity)) {
+                    throw PortfolioException.insufficientPosition(symbol, available, quantity);
+                }
             }
         }
         log.info("Ejecución {} aplicada: {} {} {} @ {} → tenencia {} @ promedio {}", request.orderId(),

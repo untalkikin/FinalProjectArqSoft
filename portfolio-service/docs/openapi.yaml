@@ -94,6 +94,74 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
 
+  /internal/v1/portfolio/reservations:
+    post:
+      tags: [Interno]
+      summary: Apartar títulos para una orden de venta pendiente (contrato Order → Portfolio)
+      description: |
+        Order la llama al registrar una VENTA, con el scope `portfolio:write`. Aparta `quantity` títulos de la posición
+        (disponible = cantidad − reservado), así dos ventas pendientes no comprometen las mismas acciones. Idempotente
+        por `orderId`: un reenvío con los mismos datos responde 200 sin cambiar nada; con otros datos, 409
+        `IDEMPOTENCY_CONFLICT`. Sin títulos suficientes: 409 `INSUFFICIENT_POSITION` (Order rechaza la orden).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShareReservationRequest' }
+            example: { orderId: 8f2c4d1e-0000-4000-8000-000000000001, userId: 11111111-1111-4111-8111-111111111111,
+                       symbol: AAPL, quantity: 3 }
+      responses:
+        '201':
+          description: Títulos apartados
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShareReservation' }
+        '200':
+          description: La orden ya tenía esta reserva; no se modificó nada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShareReservation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /internal/v1/portfolio/reservations/{orderId}:
+    get:
+      tags: [Interno]
+      summary: Consultar la reserva de títulos de una orden
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Reserva y estado de la posición
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShareReservation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /internal/v1/portfolio/reservations/{orderId}/release:
+    post:
+      tags: [Interno]
+      summary: Liberar los títulos de una venta cancelada
+      description: |
+        `ACTIVE → RELEASED`. Repetirlo responde 200 sin cambiar nada. Si la venta ya se ejecutó (`SETTLED`): 409
+        `RESERVATION_NOT_ACTIVE`. Una venta ejecutada con `POST /executions` consume su reserva (`SETTLED`).
+      parameters:
+        - { name: orderId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Títulos liberados (o ya estaban liberados)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShareReservation' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -173,6 +241,26 @@ components:
         quantity: 10
         executionPrice: 191.35
 
+    ShareReservationRequest:
+      type: object
+      required: [orderId, userId, symbol, quantity]
+      properties:
+        orderId: { type: string, maxLength: 64, description: Clave de idempotencia (id de la orden de venta) }
+        userId: { type: string, format: uuid }
+        symbol: { type: string, pattern: '^[A-Za-z][A-Za-z0-9.]{0,9}$', description: Se normaliza a mayúsculas }
+        quantity: { type: integer, format: int64, minimum: 1 }
+
+    ShareReservation:
+      type: object
+      properties:
+        orderId: { type: string }
+        userId: { type: string, format: uuid }
+        symbol: { type: string }
+        quantity: { type: integer, format: int64, description: Títulos apartados por la orden }
+        status: { type: string, enum: [ACTIVE, RELEASED, SETTLED] }
+        availableQuantity: { type: integer, format: int64, description: Títulos libres de la posición tras la operación }
+        reservedQuantity: { type: integer, format: int64, description: Total apartado en la posición por ventas pendientes }
+
     ExecutionResult:
       type: object
       properties:
@@ -230,8 +318,15 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: RESERVATION_NOT_FOUND - no hay reserva de títulos para esa orden
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     Conflict:
-      description: INSUFFICIENT_POSITION (venta mayor que la tenencia) o EXECUTION_CONFLICT (orderId repetido con otros datos)
+      description: |
+        INSUFFICIENT_POSITION (no hay títulos disponibles), EXECUTION_CONFLICT o IDEMPOTENCY_CONFLICT (orderId repetido
+        con otros datos), RESERVATION_NOT_ACTIVE (reserva ya liberada o liquidada) u ORDER_ALREADY_EXECUTED
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }

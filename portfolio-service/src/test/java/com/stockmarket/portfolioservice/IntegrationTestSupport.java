@@ -48,6 +48,7 @@ public abstract class IntegrationTestSupport {
     @BeforeEach
     void resetPortfolio() {
         tokens = new TestTokens(jwtProperties);
+        jdbc.update("DELETE FROM share_reservations");
         jdbc.update("DELETE FROM processed_executions");
         jdbc.update("DELETE FROM positions");
     }

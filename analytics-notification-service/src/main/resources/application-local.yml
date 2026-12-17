@@ -3,7 +3,7 @@
 # POST http://localhost:8081/dev/tokens también es válido aquí (y al revés).
 spring:
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5434/analytics_service}
+    url: ${DB_URL:jdbc:postgresql://localhost:5436/analytics_service}
     username: ${DB_USERNAME:analytics_service}
     password: ${DB_PASSWORD:local-dev-password}
 
@@ -13,3 +13,12 @@ app:
       secret: ${JWT_SECRET:local-dev-secret-change-me-0123456789abcdef}
       issuer: ${JWT_ISSUER:stockmarket-local}
       audiences: ${JWT_AUDIENCES:stockmarket}
+  # Servicios en localhost (perfil local): User 8081, Market 8082, Order 8083.
+  integration:
+    auth:
+      base-url: ${USER_SERVICE_URL:http://localhost:8081}
+      client-secret: ${ANALYTICS_SERVICE_CLIENT_SECRET:local-analytics-service-secret}
+    order:
+      base-url: ${ORDER_URL:http://localhost:8083}
+    market:
+      base-url: ${MARKET_URL:http://localhost:8082}

@@ -11,5 +11,5 @@ WORKDIR /app
 RUN useradd --system --uid 10001 portfolio
 COPY --from=build /app/target/portfolio-service-*.jar app.jar
 USER portfolio
-EXPOSE 8083
+EXPOSE 8084
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

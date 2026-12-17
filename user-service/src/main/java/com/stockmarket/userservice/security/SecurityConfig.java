@@ -1,9 +1,11 @@
 package com.stockmarket.userservice.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nimbusds.jose.JOSEException;
 import com.stockmarket.userservice.error.ProblemResponses;
 import com.stockmarket.userservice.identity.IdentityProperties;
 import java.nio.charset.StandardCharsets;
+import java.security.interfaces.RSAPublicKey;
 import java.util.ArrayList;
 import java.util.List;
 import javax.crypto.SecretKey;
@@ -16,6 +18,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -26,6 +30,7 @@ import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
 import org.springframework.security.web.AuthenticationEntryPoint;
@@ -44,6 +49,8 @@ public class SecurityConfig {
                                             AuthorizationProperties authz,
                                             AuthenticationEntryPoint entryPoint,
                                             AccessDeniedHandler accessDeniedHandler) throws Exception {
+        JwtAuthenticationConverter authentication = new JwtAuthenticationConverter();
+        authentication.setJwtGrantedAuthoritiesConverter(new RoleAndScopeAuthoritiesConverter(authz.rolesClaim()));
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -51,12 +58,20 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         // Solo existe con el perfil 'local' (ver DevTokenController). En otros perfiles responde 404.
                         .requestMatchers(HttpMethod.POST, "/dev/tokens").permitAll()
+                        // Registro e inicio de sesión: públicos (no envíe Authorization en estas llamadas).
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
+                        // Token de servicio (client credentials): la credencial va en el cuerpo, no en Authorization.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/service-token").permitAll()
+                        // Clave pública para que los demás servicios validen los tokens RS256 del User Service.
+                        .requestMatchers(HttpMethod.GET, "/.well-known/jwks.json").permitAll()
+                        // Administración de usuarios: solo el rol ADMIN.
+                        .requestMatchers("/api/v1/admin/**").hasRole(AuthorizationProperties.ADMIN_ROLE)
                         // Rutas internas entre servicios: requieren el permiso de aprovisionamiento.
                         .requestMatchers("/internal/v1/users/**").hasAuthority(authz.provisioningAuthority())
                         .requestMatchers("/internal/**").denyAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
-                        .jwt(jwt -> { })
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(authentication))
                         .authenticationEntryPoint(entryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .exceptionHandling(ex -> ex
@@ -65,8 +80,19 @@ public class SecurityConfig {
         return http.build();
     }
 
+    /** Hash de contraseñas: BCrypt (coste 10, sal aleatoria por contraseña). */
     @Bean
+    PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    /** Validación sin emisión propia de RS256 (compatibilidad con las pruebas y el modo emisor externo). */
     JwtDecoder jwtDecoder(JwtProperties props, IdentityProperties identity, Environment env) {
+        return jwtDecoder(props, TokenProperties.defaults(), identity, env);
+    }
+
+    @Bean
+    JwtDecoder jwtDecoder(JwtProperties props, TokenProperties tokens, IdentityProperties identity, Environment env) {
         if (!StringUtils.hasText(props.issuer())) {
             throw new IllegalStateException("Configure JWT_ISSUER: el claim 'iss' siempre se valida");
         }
@@ -75,7 +101,16 @@ public class SecurityConfig {
         }
 
         NimbusJwtDecoder decoder;
-        if (props.usesJwkSet()) {
+        if (tokens.usesSigningKey()) {
+            if (props.usesJwkSet()) {
+                throw new IllegalStateException("Configure JWT_SIGNING_KEY_PATH (el User Service emite los tokens) "
+                        + "o JWT_JWK_SET_URI (emisor externo), no ambos");
+            }
+            // El User Service es el emisor: valida sus propios tokens RS256 con su clave pública.
+            decoder = NimbusJwtDecoder.withPublicKey(publicKey(tokens))
+                    .signatureAlgorithm(SignatureAlgorithm.RS256)
+                    .build();
+        } else if (props.usesJwkSet()) {
             decoder = NimbusJwtDecoder.withJwkSetUri(props.jwkSetUri())
                     .jwsAlgorithm(SignatureAlgorithm.RS256)
                     .build();
@@ -84,8 +119,8 @@ public class SecurityConfig {
                     .macAlgorithm(MacAlgorithm.HS256)
                     .build();
         } else {
-            throw new IllegalStateException("Configure JWT_JWK_SET_URI. JWT_SECRET (HS256) solo se acepta con el perfil '"
-                    + LOCAL_PROFILE + "'");
+            throw new IllegalStateException("Configure JWT_SIGNING_KEY_PATH o JWT_JWK_SET_URI. JWT_SECRET (HS256) "
+                    + "solo se acepta con el perfil '" + LOCAL_PROFILE + "'");
         }
 
         List<OAuth2TokenValidator<Jwt>> validators = new ArrayList<>();
@@ -99,6 +134,14 @@ public class SecurityConfig {
         // servicio llevan como 'sub' el client id y deben poder llamar a la ruta interna.
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(validators));
         return decoder;
+    }
+
+    private static RSAPublicKey publicKey(TokenProperties tokens) {
+        try {
+            return RsaKeys.load(tokens.signingKeyPath()).toRSAPublicKey();
+        } catch (JOSEException e) {
+            throw new IllegalStateException("No se pudo obtener la clave pública de JWT_SIGNING_KEY_PATH", e);
+        }
     }
 
     /** Clave HS256 derivada del secreto configurado (solo perfil local). */

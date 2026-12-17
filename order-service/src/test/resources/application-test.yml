@@ -1,0 +1,25 @@
+# Perfil de PRUEBAS: H2 en memoria (modo PostgreSQL) para no depender de Docker. Wallet/Portfolio se sustituyen en
+# las pruebas por un doble (FakeTradingGateway) y Market por un servidor HTTP simulado; nada de esto existe en main.
+spring:
+  datasource:
+    url: jdbc:h2:mem:order-tests;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000
+    username: sa
+    password: ""
+app:
+  jwt:
+    issuer: stockmarket-local
+    audiences: stockmarket
+    secret: local-dev-secret-change-me-0123456789abcdef
+  integration:
+    auth:
+      base-url: http://127.0.0.1:9
+      client-secret: test-order-service-secret
+    wallet:
+      base-url: http://127.0.0.1:9
+    portfolio:
+      base-url: http://127.0.0.1:9
+    market:
+      base-url: http://127.0.0.1:9
+      poll-enabled: false
+  saga:
+    recovery-enabled: false
