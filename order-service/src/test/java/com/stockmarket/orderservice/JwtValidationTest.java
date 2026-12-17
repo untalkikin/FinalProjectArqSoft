@@ -3,6 +3,7 @@ package com.stockmarket.orderservice;
 import static org.assertj.core.api.Assertions.*;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import com.stockmarket.orderservice.integration.IntegrationProperties;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,7 @@ class JwtValidationTest {
                         "stockmarket-local",
                         "stockmarket",
                         Instant.now().plusSeconds(60),
-                        DemoTradingGateway.ANA.toString()))
+                        "11111111-1111-4111-8111-111111111111"))
                 .getSubject())
         .isEqualTo("external-identity");
   }
@@ -62,17 +63,17 @@ class JwtValidationTest {
                 "other",
                 "stockmarket",
                 Instant.now().plusSeconds(60),
-                DemoTradingGateway.ANA.toString()),
+                "11111111-1111-4111-8111-111111111111"),
             token(
                 "stockmarket-local",
                 "other",
                 Instant.now().plusSeconds(60),
-                DemoTradingGateway.ANA.toString()),
+                "11111111-1111-4111-8111-111111111111"),
             token(
                 "stockmarket-local",
                 "stockmarket",
                 Instant.now().minusSeconds(120),
-                DemoTradingGateway.ANA.toString()),
+                "11111111-1111-4111-8111-111111111111"),
             token("stockmarket-local", "stockmarket", Instant.now().plusSeconds(60), "not-a-uuid")))
       assertThatThrownBy(() -> decoder().decode(token)).isInstanceOf(JwtException.class);
   }
@@ -101,10 +102,17 @@ class JwtValidationTest {
   }
 
   @Test
-  void nonLocalTradingAdapterFailsClosed() {
-    assertThatThrownBy(() -> new UnavailableTradingGateway().reserve(null))
-        .isInstanceOf(ApiException.class)
-        .extracting("code")
-        .isEqualTo("TRADING_DEPENDENCY_UNAVAILABLE");
+  void withoutIntegrationUrlsOrderRefusesToStart() {
+    // Ya no hay simuladores: sin Wallet/Portfolio/Market/User configurados Order no arranca.
+    assertThatThrownBy(
+            () ->
+                new IntegrationProperties(
+                    3000,
+                    new IntegrationProperties.Auth("", "order-service", ""),
+                    new IntegrationProperties.Endpoint(""),
+                    new IntegrationProperties.Endpoint(""),
+                    new IntegrationProperties.Market("", true, 200)))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("USER_SERVICE_URL");
   }
 }

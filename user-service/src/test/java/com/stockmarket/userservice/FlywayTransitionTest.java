@@ -80,7 +80,7 @@ class FlywayTransitionTest {
     @Test
     void freshDatabaseUsesStrictValidation() {
         strict().load().migrate();
-        assertThat(versions()).containsExactly("1", "2");
+        assertThat(versions()).containsExactly("1", "2", "3");
         // Sin historial heredado no se relaja nada: una migración repetible desaparecida sí se detecta.
         jdbc.update("INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, "
                 + "checksum, installed_by, execution_time, success) VALUES (99, NULL, 'otra', 'SQL', "
@@ -99,7 +99,7 @@ class FlywayTransitionTest {
         new LegacyLocalSeedFlywayCustomizer().customize(config);
         config.load().migrate();
 
-        assertThat(versions()).containsExactly("1", "2");
+        assertThat(versions()).containsExactly("1", "2", "3");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM user_profiles", Long.class)).isEqualTo(2);
         assertThat(jdbc.queryForObject("SELECT display_name FROM user_profiles WHERE user_id = "
                 + "'11111111-1111-4111-8111-111111111111'", String.class)).isEqualTo("Editado por el usuario");
@@ -131,9 +131,11 @@ class FlywayTransitionTest {
                 assertThat(ctx.isRunning()).isTrue();
             }
         }
-        assertThat(versions()).containsExactly("1", "2");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM user_profiles", Long.class)).isEqualTo(2);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM user_identities", Long.class)).isEqualTo(2);
+        assertThat(versions()).containsExactly("1", "2", "3");
+        // Ana y Bruno (heredados) + el administrador de prueba que añade LocalSeedData.
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM user_profiles", Long.class)).isEqualTo(3);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM user_identities", Long.class)).isEqualTo(3);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM user_credentials", Long.class)).isEqualTo(3);
         assertThat(jdbc.queryForObject("SELECT display_name FROM user_profiles WHERE user_id = "
                 + "'11111111-1111-4111-8111-111111111111'", String.class)).isEqualTo("Editado por el usuario");
     }
@@ -145,8 +147,8 @@ class FlywayTransitionTest {
                 assertThat(ctx.isRunning()).isTrue();
             }
         }
-        assertThat(versions()).containsExactly("1", "2");
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM user_profiles", Long.class)).isEqualTo(2);
+        assertThat(versions()).containsExactly("1", "2", "3");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM user_profiles", Long.class)).isEqualTo(3);
     }
 
     private List<String> versions() {

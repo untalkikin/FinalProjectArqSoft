@@ -1,0 +1,1805 @@
+{
+  "info": {
+    "name": "StockMarket 2.0 — 6 servicios",
+    "description": "Pruebas manuales del sistema integrado (docker compose de la raíz). Ver yaak/README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "user_url",
+      "value": "http://localhost:8081",
+      "type": "string"
+    },
+    {
+      "key": "market_url",
+      "value": "http://localhost:8082",
+      "type": "string"
+    },
+    {
+      "key": "order_url",
+      "value": "http://localhost:8083",
+      "type": "string"
+    },
+    {
+      "key": "portfolio_url",
+      "value": "http://localhost:8084",
+      "type": "string"
+    },
+    {
+      "key": "wallet_url",
+      "value": "http://localhost:8085",
+      "type": "string"
+    },
+    {
+      "key": "analytics_url",
+      "value": "http://localhost:8086",
+      "type": "string"
+    },
+    {
+      "key": "ana_email",
+      "value": "ana@stockmarket.test",
+      "type": "string"
+    },
+    {
+      "key": "bruno_email",
+      "value": "bruno@stockmarket.test",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "Secreta123",
+      "type": "string"
+    },
+    {
+      "key": "admin_email",
+      "value": "admin@stockmarket.test",
+      "type": "string"
+    },
+    {
+      "key": "admin_password",
+      "value": "Admin12345",
+      "type": "string"
+    },
+    {
+      "key": "order_service_secret",
+      "value": "dev-order-service-secret",
+      "type": "string"
+    },
+    {
+      "key": "ana_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "bruno_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "admin_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "service_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ana_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "bruno_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "order_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sell_order_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "alert_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "0 · Salud",
+      "description": "Los 6 servicios deben responder {\"status\":\"UP\"}.",
+      "item": [
+        {
+          "name": "user UP",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{user_url}}/actuator/health",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "market UP",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{market_url}}/actuator/health",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "order UP",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{order_url}}/actuator/health",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "portfolio UP",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{portfolio_url}}/actuator/health",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "wallet UP",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{wallet_url}}/actuator/health",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "analytics UP",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{analytics_url}}/actuator/health",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1 · User Service (JWT, roles, datos privados)",
+      "description": "Estudiante 1. Registro → abre la cartera en Wallet. Login → JWT RS256 con user_id y roles.",
+      "item": [
+        {
+          "name": "1.01 Registrar Ana (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{user_url}}/api/v1/auth/register",
+            "description": "201 y rol INVERSIONISTA. Si ya existe: 409 EMAIL_ALREADY_REGISTERED (siga con el login). Si Wallet está caído: 503 WALLET_UNAVAILABLE y NO se crea el usuario.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ana_email}}\",\n  \"password\": \"{{password}}\",\n  \"displayName\": \"Ana\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "1.02 Registrar Bruno (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{user_url}}/api/v1/auth/register",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{bruno_email}}\",\n  \"password\": \"{{password}}\",\n  \"displayName\": \"Bruno\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "1.03 Registro inválido (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{user_url}}/api/v1/auth/register",
+            "description": "400 VALIDATION_ERROR con la lista de campos.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"no-es-email\",\n  \"password\": \"corta\",\n  \"displayName\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "1.04 Login Ana → ana_token, ana_id",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{user_url}}/api/v1/auth/login",
+            "description": "Respuesta: access_token, expires_in, userId, role. Encadene ana_token = $.access_token y ana_id = $.userId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ana_email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "1.05 Login Bruno → bruno_token, bruno_id",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{user_url}}/api/v1/auth/login",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{bruno_email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "1.06 Login Admin → admin_token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{user_url}}/api/v1/auth/login",
+            "description": "Administrador inicial creado por ADMIN_EMAIL/ADMIN_PASSWORD del docker-compose. role = ADMIN.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "1.07 Login con contraseña incorrecta (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{user_url}}/api/v1/auth/login",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ana_email}}\",\n  \"password\": \"Incorrecta1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "1.08 Mi perfil (Ana, 200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{user_url}}/api/v1/users/me",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.09 Datos de Ana con su token (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{user_url}}/api/v1/users/{{ana_id}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.10 Datos de Ana con token de Bruno (403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{user_url}}/api/v1/users/{{ana_id}}",
+            "description": "Un usuario NO puede leer los datos privados de otro: 403 FORBIDDEN.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bruno_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.11 Datos de Ana como ADMIN (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{user_url}}/api/v1/users/{{ana_id}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.12 Sin token (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{user_url}}/api/v1/users/me",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "1.13 Listar usuarios como ADMIN (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{user_url}}/api/v1/admin/users?limit=20",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.14 Listar usuarios como INVERSIONISTA (403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{user_url}}/api/v1/admin/users",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.15 Token de servicio de Order → service_token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{user_url}}/api/v1/auth/service-token",
+            "description": "Client credentials: scope wallet:write portfolio:write market:events:read, sin user_id.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"order-service\",\n  \"clientSecret\": \"{{order_service_secret}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "1.16 Token de servicio con secreto malo (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{user_url}}/api/v1/auth/service-token",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"order-service\",\n  \"clientSecret\": \"secreto-incorrecto-123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "1.17 Token de servicio con scope no permitido (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{user_url}}/api/v1/auth/service-token",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"order-service\",\n  \"clientSecret\": \"{{order_service_secret}}\",\n  \"scope\": \"users:provision\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "1.18 Token de servicio NO puede actuar como admin (403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{user_url}}/api/v1/admin/users",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{service_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "1.19 JWKS pública (claves para validar RS256)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{user_url}}/.well-known/jwks.json",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 · Market Service (precios, simulador, alertas)",
+      "description": "Estudiante 2. Pause el simulador antes de probar Order para controlar los precios.",
+      "item": [
+        {
+          "name": "2.01 Catálogo de acciones",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{market_url}}/api/v1/market/stocks",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.02 Cotización AAPL",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{market_url}}/api/v1/market/quotes/AAPL",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.03 Estado del simulador (ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{market_url}}/api/v1/market/admin/simulator",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.04 Pausar simulador (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{market_url}}/api/v1/market/admin/simulator",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"running\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.05 Fijar AAPL = 100.00 (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{market_url}}/api/v1/market/admin/stocks/AAPL/price",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 100.0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.06 Fijar precio como INVERSIONISTA (403)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{market_url}}/api/v1/market/admin/stocks/AAPL/price",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 1.0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.07 Fijar MSFT = 300.00 (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{market_url}}/api/v1/market/admin/stocks/MSFT/price",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 300.0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.08 Bruno crea alerta MSFT ≥ 310 → alert_id",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{market_url}}/api/v1/market/alerts",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"symbol\": \"MSFT\",\n  \"targetPrice\": 310.0,\n  \"condition\": \"ABOVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bruno_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.09 Alertas de Bruno",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{market_url}}/api/v1/market/alerts",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bruno_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.10 Disparar la alerta: MSFT = 315.00 (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{market_url}}/api/v1/market/admin/stocks/MSFT/price",
+            "description": "Market emite PRICE_ALERT_TRIGGERED; Analytics lo lee en ≤3 s (ver 6.02).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 315.0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.11 Feed interno con token de usuario (403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{market_url}}/internal/v1/market/events?after=0&limit=10",
+            "description": "Solo tokens de servicio con scope market:events:read (Order, Analytics).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.12 Reanudar simulador (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{market_url}}/api/v1/market/admin/simulator",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"running\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 · Wallet Service (dinero)",
+      "description": "Estudiante 4. La cartera se abre sola al registrarse.",
+      "item": [
+        {
+          "name": "3.01 Mi cartera (Ana)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{wallet_url}}/api/v1/wallet/me",
+            "description": "available / reserved / total. Tras crear la compra de 4.01 verá reserved = 180.00.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.02 Mis movimientos (Ana)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{wallet_url}}/api/v1/wallet/me/movements",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.03 Mis reservas (Ana)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{wallet_url}}/api/v1/wallet/me/reservations",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.04 Cartera de Ana con token de Bruno (403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{wallet_url}}/api/v1/wallet/accounts/{{ana_id}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bruno_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.05 Cartera de Ana como ADMIN (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{wallet_url}}/api/v1/wallet/accounts/{{ana_id}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.06 Ruta interna con token de usuario (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{wallet_url}}/internal/v1/wallet/order-updates",
+            "description": "Solo Order (scope wallet:write) puede mover dinero.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"x\",\n  \"userId\": \"{{ana_id}}\",\n  \"side\": \"BUY\",\n  \"symbol\": \"AAPL\",\n  \"quantity\": 1,\n  \"estimatedAmount\": 1,\n  \"status\": \"PENDING\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 · Order Service (saga con Wallet y Portfolio)",
+      "description": "Estudiante 3. Requiere 2.04 y 2.05 (simulador pausado, AAPL = 100).",
+      "item": [
+        {
+          "name": "4.01 Comprar 2 AAPL LIMIT 90 → order_id (201 PENDING)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "ana-compra-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{order_url}}/api/v1/orders",
+            "description": "Order reserva 180.00 en Wallet antes de aceptar. Encadene order_id = $.id. Si responde 400 UNKNOWN_SYMBOL espere 2-3 s: Order aún no leyó el catálogo de Market.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"side\": \"BUY\",\n  \"type\": \"LIMIT\",\n  \"symbol\": \"AAPL\",\n  \"quantity\": 2,\n  \"limitPrice\": 90\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.02 Repetir la misma compra (200, Idempotency-Replayed)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "ana-compra-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{order_url}}/api/v1/orders",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"side\": \"BUY\",\n  \"type\": \"LIMIT\",\n  \"symbol\": \"AAPL\",\n  \"quantity\": 2,\n  \"limitPrice\": 90\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.03 Misma clave con otros datos (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "ana-compra-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{order_url}}/api/v1/orders",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"side\": \"BUY\",\n  \"type\": \"LIMIT\",\n  \"symbol\": \"AAPL\",\n  \"quantity\": 3,\n  \"limitPrice\": 90\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.04 Consultar la orden (PENDING)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{order_url}}/api/v1/orders/{{order_id}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.05 Bajar AAPL a 85.00 (ADMIN) → ejecuta",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{market_url}}/api/v1/market/admin/stocks/AAPL/price",
+            "description": "Order lee el precio en ≤2 s, liquida en Wallet (cobra 170) y Portfolio (+2 AAPL).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 85.0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.06 Consultar la orden (EXECUTED a 85)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{order_url}}/api/v1/orders/{{order_id}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.07 Mis órdenes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{order_url}}/api/v1/orders?limit=50&offset=0",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.08 Vender 2 AAPL LIMIT 120 → sell_order_id (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "ana-venta-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{order_url}}/api/v1/orders",
+            "description": "Portfolio reserva los 2 títulos. Encadene sell_order_id = $.id.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"side\": \"SELL\",\n  \"type\": \"LIMIT\",\n  \"symbol\": \"AAPL\",\n  \"quantity\": 2,\n  \"limitPrice\": 120\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.09 Vender 1 más (409 INSUFFICIENT_POSITION)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "ana-venta-002"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{order_url}}/api/v1/orders",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"side\": \"SELL\",\n  \"type\": \"LIMIT\",\n  \"symbol\": \"AAPL\",\n  \"quantity\": 1,\n  \"limitPrice\": 120\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.10 Cancelar la venta (CANCELLED)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{order_url}}/api/v1/orders/{{sell_order_id}}/cancel",
+            "description": "Libera la reserva de títulos. Repetir es idempotente.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.11 Cancelar una orden EXECUTED (409)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{order_url}}/api/v1/orders/{{order_id}}/cancel",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.12 Bruno compra sin saldo (409 INSUFFICIENT_FUNDS)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "bruno-sin-saldo-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{order_url}}/api/v1/orders",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"side\": \"BUY\",\n  \"type\": \"LIMIT\",\n  \"symbol\": \"AAPL\",\n  \"quantity\": 100000,\n  \"limitPrice\": 90\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bruno_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.13 Bruno consulta la orden de Ana (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{order_url}}/api/v1/orders/{{order_id}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bruno_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.14 Compra a mercado (MARKET, ejecuta ya)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "ana-market-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{order_url}}/api/v1/orders",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"side\": \"BUY\",\n  \"type\": \"MARKET\",\n  \"symbol\": \"AAPL\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.15 Sin Idempotency-Key (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{order_url}}/api/v1/orders",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"side\": \"BUY\",\n  \"type\": \"LIMIT\",\n  \"symbol\": \"AAPL\",\n  \"quantity\": 1,\n  \"limitPrice\": 90\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.16 Símbolo inexistente (400 UNKNOWN_SYMBOL)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "ana-xyz-001"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{order_url}}/api/v1/orders",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"side\": \"BUY\",\n  \"type\": \"LIMIT\",\n  \"symbol\": \"NOEXISTE\",\n  \"quantity\": 1,\n  \"limitPrice\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "4.17 Sin token (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{order_url}}/api/v1/orders",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "4.18 Outbox con token de usuario (403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{order_url}}/internal/v1/events?after=0&limit=10",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5 · Portfolio Service (títulos)",
+      "description": "Estudiante 5. Valorado con precios de Market.",
+      "item": [
+        {
+          "name": "5.01 Mi portafolio (Ana)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{portfolio_url}}/api/v1/portfolio/me",
+            "description": "Tras 4.06: AAPL quantity 2, averagePrice 85.00, valorado al precio actual de Market.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "5.02 Portafolio de Ana como ADMIN (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{portfolio_url}}/api/v1/portfolio/users/{{ana_id}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "5.03 Portafolio de Ana con token de Bruno (403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{portfolio_url}}/api/v1/portfolio/users/{{ana_id}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bruno_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "5.04 Reserva de la venta (token de servicio)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{portfolio_url}}/internal/v1/portfolio/reservations/{{sell_order_id}}",
+            "description": "Con el token de 1.15 (scope portfolio:write). Tras 4.10: status RELEASED.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{service_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "5.05 Ruta interna con token de usuario (403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{portfolio_url}}/internal/v1/portfolio/reservations/{{sell_order_id}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6 · Analytics & Notification",
+      "description": "Estudiante 6. Lee los eventos de Order y Market cada 3 s.",
+      "item": [
+        {
+          "name": "6.01 Notificaciones de Ana (ORDER_EXECUTED)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{analytics_url}}/api/v1/notifications?limit=20",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "6.02 Notificaciones de Bruno (PRICE_ALERT)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{analytics_url}}/api/v1/notifications?limit=20",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bruno_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "6.03 Resumen de actividad (MapReduce)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{analytics_url}}/api/v1/analytics/summary?rankBy=OPERATIONS&top=5",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "6.04 Sin token (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{analytics_url}}/api/v1/notifications",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "6.05 Publicar evento con token de usuario (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{analytics_url}}/internal/v1/events",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"manual-1\",\n  \"eventType\": \"ORDER_EXECUTED\",\n  \"occurredAt\": \"2026-12-14T15:00:00Z\",\n  \"payload\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{ana_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

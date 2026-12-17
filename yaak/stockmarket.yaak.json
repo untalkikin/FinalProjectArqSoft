@@ -1,0 +1,1780 @@
+{
+  "yaakVersion": "2026.9.1",
+  "yaakSchema": 4,
+  "timestamp": "2026-12-17T01:30:17",
+  "resources": {
+    "workspaces": [
+      {
+        "model": "workspace",
+        "id": "GENERATE_ID::wk_stockmarket",
+        "name": "StockMarket 2.0 — 6 servicios",
+        "description": "Pruebas del sistema integrado (docker compose de la raíz). Guion: yaak/README.md."
+      }
+    ],
+    "environments": [
+      {
+        "model": "environment",
+        "id": "GENERATE_ID::ev_stockmarket",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "name": "Global Variables",
+        "parentModel": "workspace",
+        "parentId": null,
+        "variables": [
+          {
+            "enabled": true,
+            "name": "user_url",
+            "value": "http://localhost:8081"
+          },
+          {
+            "enabled": true,
+            "name": "market_url",
+            "value": "http://localhost:8082"
+          },
+          {
+            "enabled": true,
+            "name": "order_url",
+            "value": "http://localhost:8083"
+          },
+          {
+            "enabled": true,
+            "name": "portfolio_url",
+            "value": "http://localhost:8084"
+          },
+          {
+            "enabled": true,
+            "name": "wallet_url",
+            "value": "http://localhost:8085"
+          },
+          {
+            "enabled": true,
+            "name": "analytics_url",
+            "value": "http://localhost:8086"
+          },
+          {
+            "enabled": true,
+            "name": "ana_email",
+            "value": "ana@stockmarket.test"
+          },
+          {
+            "enabled": true,
+            "name": "bruno_email",
+            "value": "bruno@stockmarket.test"
+          },
+          {
+            "enabled": true,
+            "name": "password",
+            "value": "Secreta123"
+          },
+          {
+            "enabled": true,
+            "name": "admin_email",
+            "value": "admin@stockmarket.test"
+          },
+          {
+            "enabled": true,
+            "name": "admin_password",
+            "value": "Admin12345"
+          },
+          {
+            "enabled": true,
+            "name": "order_service_secret",
+            "value": "dev-order-service-secret"
+          },
+          {
+            "enabled": true,
+            "name": "ana_token",
+            "value": "${[ response.body.path(request=b64'R0VORVJBVEVfSUQ6OnJxXzFfMDQ', behavior='ttl', ttl='3000', path=b64'JC5hY2Nlc3NfdG9rZW4', result='first') ]}"
+          },
+          {
+            "enabled": true,
+            "name": "bruno_token",
+            "value": "${[ response.body.path(request=b64'R0VORVJBVEVfSUQ6OnJxXzFfMDU', behavior='ttl', ttl='3000', path=b64'JC5hY2Nlc3NfdG9rZW4', result='first') ]}"
+          },
+          {
+            "enabled": true,
+            "name": "admin_token",
+            "value": "${[ response.body.path(request=b64'R0VORVJBVEVfSUQ6OnJxXzFfMDY', behavior='ttl', ttl='3000', path=b64'JC5hY2Nlc3NfdG9rZW4', result='first') ]}"
+          },
+          {
+            "enabled": true,
+            "name": "service_token",
+            "value": "${[ response.body.path(request=b64'R0VORVJBVEVfSUQ6OnJxXzFfMTU', behavior='ttl', ttl='600', path=b64'JC5hY2Nlc3NfdG9rZW4', result='first') ]}"
+          },
+          {
+            "enabled": true,
+            "name": "ana_id",
+            "value": "${[ response.body.path(request=b64'R0VORVJBVEVfSUQ6OnJxXzFfMDQ', behavior='smart', path=b64'JC51c2VySWQ', result='first') ]}"
+          },
+          {
+            "enabled": true,
+            "name": "bruno_id",
+            "value": "${[ response.body.path(request=b64'R0VORVJBVEVfSUQ6OnJxXzFfMDU', behavior='smart', path=b64'JC51c2VySWQ', result='first') ]}"
+          },
+          {
+            "enabled": true,
+            "name": "order_id",
+            "value": "${[ response.body.path(request=b64'R0VORVJBVEVfSUQ6OnJxXzRfMDE', behavior='never', path=b64'JC5pZA', result='first') ]}"
+          },
+          {
+            "enabled": true,
+            "name": "sell_order_id",
+            "value": "${[ response.body.path(request=b64'R0VORVJBVEVfSUQ6OnJxXzRfMDg', behavior='never', path=b64'JC5pZA', result='first') ]}"
+          },
+          {
+            "enabled": true,
+            "name": "alert_id",
+            "value": "${[ response.body.path(request=b64'R0VORVJBVEVfSUQ6OnJxXzJfMDg', behavior='never', path=b64'JC5hbGVydElk', result='first') ]}"
+          }
+        ]
+      }
+    ],
+    "folders": [
+      {
+        "model": "folder",
+        "id": "GENERATE_ID::fl_0",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": null,
+        "name": "0 · Salud",
+        "description": "Los 6 servicios deben responder {\"status\":\"UP\"}.",
+        "sortPriority": 0.0
+      },
+      {
+        "model": "folder",
+        "id": "GENERATE_ID::fl_1",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": null,
+        "name": "1 · User Service (JWT, roles, datos privados)",
+        "description": "Estudiante 1. Registro → abre la cartera en Wallet. Login → JWT RS256 con user_id y roles.",
+        "sortPriority": 1.0
+      },
+      {
+        "model": "folder",
+        "id": "GENERATE_ID::fl_2",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": null,
+        "name": "2 · Market Service (precios, simulador, alertas)",
+        "description": "Estudiante 2. Pause el simulador antes de probar Order para controlar los precios.",
+        "sortPriority": 2.0
+      },
+      {
+        "model": "folder",
+        "id": "GENERATE_ID::fl_3",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": null,
+        "name": "3 · Wallet Service (dinero)",
+        "description": "Estudiante 4. La cartera se abre sola al registrarse.",
+        "sortPriority": 3.0
+      },
+      {
+        "model": "folder",
+        "id": "GENERATE_ID::fl_4",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": null,
+        "name": "4 · Order Service (saga con Wallet y Portfolio)",
+        "description": "Estudiante 3. Requiere 2.04 y 2.05 (simulador pausado, AAPL = 100).",
+        "sortPriority": 4.0
+      },
+      {
+        "model": "folder",
+        "id": "GENERATE_ID::fl_5",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": null,
+        "name": "5 · Portfolio Service (títulos)",
+        "description": "Estudiante 5. Valorado con precios de Market.",
+        "sortPriority": 5.0
+      },
+      {
+        "model": "folder",
+        "id": "GENERATE_ID::fl_6",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": null,
+        "name": "6 · Analytics & Notification",
+        "description": "Estudiante 6. Lee los eventos de Order y Market cada 3 s.",
+        "sortPriority": 6.0
+      }
+    ],
+    "httpRequests": [
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_user_up",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_0",
+        "name": "user UP",
+        "description": "",
+        "method": "GET",
+        "url": "${[user_url]}/actuator/health",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 0.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_market_up",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_0",
+        "name": "market UP",
+        "description": "",
+        "method": "GET",
+        "url": "${[market_url]}/actuator/health",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 1.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_order_up",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_0",
+        "name": "order UP",
+        "description": "",
+        "method": "GET",
+        "url": "${[order_url]}/actuator/health",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 2.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_portfolio_up",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_0",
+        "name": "portfolio UP",
+        "description": "",
+        "method": "GET",
+        "url": "${[portfolio_url]}/actuator/health",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 3.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_wallet_up",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_0",
+        "name": "wallet UP",
+        "description": "",
+        "method": "GET",
+        "url": "${[wallet_url]}/actuator/health",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 4.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_analytics_up",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_0",
+        "name": "analytics UP",
+        "description": "",
+        "method": "GET",
+        "url": "${[analytics_url]}/actuator/health",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 5.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_1_01",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_1",
+        "name": "1.01 Registrar Ana (201)",
+        "description": "201 y rol INVERSIONISTA. Si ya existe: 409 EMAIL_ALREADY_REGISTERED (siga con el login). Si Wallet está caído: 503 WALLET_UNAVAILABLE y NO se crea el usuario.",
+        "method": "POST",
+        "url": "${[user_url]}/api/v1/auth/register",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 6.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"email\": \"${[ana_email]}\",\n  \"password\": \"${[password]}\",\n  \"displayName\": \"Ana\"\n}"
+        },
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_1_02",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_1",
+        "name": "1.02 Registrar Bruno (201)",
+        "description": "",
+        "method": "POST",
+        "url": "${[user_url]}/api/v1/auth/register",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 7.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"email\": \"${[bruno_email]}\",\n  \"password\": \"${[password]}\",\n  \"displayName\": \"Bruno\"\n}"
+        },
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_1_03",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_1",
+        "name": "1.03 Registro inválido (400)",
+        "description": "400 VALIDATION_ERROR con la lista de campos.",
+        "method": "POST",
+        "url": "${[user_url]}/api/v1/auth/register",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 8.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"email\": \"no-es-email\",\n  \"password\": \"corta\",\n  \"displayName\": \"\"\n}"
+        },
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_1_04",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_1",
+        "name": "1.04 Login Ana → ana_token, ana_id",
+        "description": "Respuesta: access_token, expires_in, userId, role. Encadene ana_token = $.access_token y ana_id = $.userId.",
+        "method": "POST",
+        "url": "${[user_url]}/api/v1/auth/login",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 9.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"email\": \"${[ana_email]}\",\n  \"password\": \"${[password]}\"\n}"
+        },
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_1_05",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_1",
+        "name": "1.05 Login Bruno → bruno_token, bruno_id",
+        "description": "",
+        "method": "POST",
+        "url": "${[user_url]}/api/v1/auth/login",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 10.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"email\": \"${[bruno_email]}\",\n  \"password\": \"${[password]}\"\n}"
+        },
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_1_06",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_1",
+        "name": "1.06 Login Admin → admin_token",
+        "description": "Administrador inicial creado por ADMIN_EMAIL/ADMIN_PASSWORD del docker-compose. role = ADMIN.",
+        "method": "POST",
+        "url": "${[user_url]}/api/v1/auth/login",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 11.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"email\": \"${[admin_email]}\",\n  \"password\": \"${[admin_password]}\"\n}"
+        },
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_1_07",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_1",
+        "name": "1.07 Login con contraseña incorrecta (401)",
+        "description": "",
+        "method": "POST",
+        "url": "${[user_url]}/api/v1/auth/login",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 12.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"email\": \"${[ana_email]}\",\n  \"password\": \"Incorrecta1\"\n}"
+        },
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_1_08",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_1",
+        "name": "1.08 Mi perfil (Ana, 200)",
+        "description": "",
+        "method": "GET",
+        "url": "${[user_url]}/api/v1/users/me",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 13.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_1_09",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_1",
+        "name": "1.09 Datos de Ana con su token (200)",
+        "description": "",
+        "method": "GET",
+        "url": "${[user_url]}/api/v1/users/${[ana_id]}",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 14.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_1_10",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_1",
+        "name": "1.10 Datos de Ana con token de Bruno (403)",
+        "description": "Un usuario NO puede leer los datos privados de otro: 403 FORBIDDEN.",
+        "method": "GET",
+        "url": "${[user_url]}/api/v1/users/${[ana_id]}",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 15.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[bruno_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_1_11",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_1",
+        "name": "1.11 Datos de Ana como ADMIN (200)",
+        "description": "",
+        "method": "GET",
+        "url": "${[user_url]}/api/v1/users/${[ana_id]}",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 16.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[admin_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_1_12",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_1",
+        "name": "1.12 Sin token (401)",
+        "description": "",
+        "method": "GET",
+        "url": "${[user_url]}/api/v1/users/me",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 17.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_1_13",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_1",
+        "name": "1.13 Listar usuarios como ADMIN (200)",
+        "description": "",
+        "method": "GET",
+        "url": "${[user_url]}/api/v1/admin/users?limit=20",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 18.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[admin_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_1_14",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_1",
+        "name": "1.14 Listar usuarios como INVERSIONISTA (403)",
+        "description": "",
+        "method": "GET",
+        "url": "${[user_url]}/api/v1/admin/users",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 19.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_1_15",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_1",
+        "name": "1.15 Token de servicio de Order → service_token",
+        "description": "Client credentials: scope wallet:write portfolio:write market:events:read, sin user_id.",
+        "method": "POST",
+        "url": "${[user_url]}/api/v1/auth/service-token",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 20.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"clientId\": \"order-service\",\n  \"clientSecret\": \"${[order_service_secret]}\"\n}"
+        },
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_1_16",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_1",
+        "name": "1.16 Token de servicio con secreto malo (401)",
+        "description": "",
+        "method": "POST",
+        "url": "${[user_url]}/api/v1/auth/service-token",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 21.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"clientId\": \"order-service\",\n  \"clientSecret\": \"secreto-incorrecto-123\"\n}"
+        },
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_1_17",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_1",
+        "name": "1.17 Token de servicio con scope no permitido (403)",
+        "description": "",
+        "method": "POST",
+        "url": "${[user_url]}/api/v1/auth/service-token",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 22.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"clientId\": \"order-service\",\n  \"clientSecret\": \"${[order_service_secret]}\",\n  \"scope\": \"users:provision\"\n}"
+        },
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_1_18",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_1",
+        "name": "1.18 Token de servicio NO puede actuar como admin (403)",
+        "description": "",
+        "method": "GET",
+        "url": "${[user_url]}/api/v1/admin/users",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 23.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[service_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_1_19",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_1",
+        "name": "1.19 JWKS pública (claves para validar RS256)",
+        "description": "",
+        "method": "GET",
+        "url": "${[user_url]}/.well-known/jwks.json",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 24.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_2_01",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_2",
+        "name": "2.01 Catálogo de acciones",
+        "description": "",
+        "method": "GET",
+        "url": "${[market_url]}/api/v1/market/stocks",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 25.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_2_02",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_2",
+        "name": "2.02 Cotización AAPL",
+        "description": "",
+        "method": "GET",
+        "url": "${[market_url]}/api/v1/market/quotes/AAPL",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 26.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_2_03",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_2",
+        "name": "2.03 Estado del simulador (ADMIN)",
+        "description": "",
+        "method": "GET",
+        "url": "${[market_url]}/api/v1/market/admin/simulator",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 27.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[admin_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_2_04",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_2",
+        "name": "2.04 Pausar simulador (ADMIN)",
+        "description": "",
+        "method": "PUT",
+        "url": "${[market_url]}/api/v1/market/admin/simulator",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 28.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"running\": false\n}"
+        },
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[admin_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_2_05",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_2",
+        "name": "2.05 Fijar AAPL = 100.00 (ADMIN)",
+        "description": "",
+        "method": "PUT",
+        "url": "${[market_url]}/api/v1/market/admin/stocks/AAPL/price",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 29.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"price\": 100.0\n}"
+        },
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[admin_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_2_06",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_2",
+        "name": "2.06 Fijar precio como INVERSIONISTA (403)",
+        "description": "",
+        "method": "PUT",
+        "url": "${[market_url]}/api/v1/market/admin/stocks/AAPL/price",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 30.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"price\": 1.0\n}"
+        },
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_2_07",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_2",
+        "name": "2.07 Fijar MSFT = 300.00 (ADMIN)",
+        "description": "",
+        "method": "PUT",
+        "url": "${[market_url]}/api/v1/market/admin/stocks/MSFT/price",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 31.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"price\": 300.0\n}"
+        },
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[admin_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_2_08",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_2",
+        "name": "2.08 Bruno crea alerta MSFT ≥ 310 → alert_id",
+        "description": "",
+        "method": "POST",
+        "url": "${[market_url]}/api/v1/market/alerts",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 32.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"symbol\": \"MSFT\",\n  \"targetPrice\": 310.0,\n  \"condition\": \"ABOVE\"\n}"
+        },
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[bruno_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_2_09",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_2",
+        "name": "2.09 Alertas de Bruno",
+        "description": "",
+        "method": "GET",
+        "url": "${[market_url]}/api/v1/market/alerts",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 33.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[bruno_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_2_10",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_2",
+        "name": "2.10 Disparar la alerta: MSFT = 315.00 (ADMIN)",
+        "description": "Market emite PRICE_ALERT_TRIGGERED; Analytics lo lee en ≤3 s (ver 6.02).",
+        "method": "PUT",
+        "url": "${[market_url]}/api/v1/market/admin/stocks/MSFT/price",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 34.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"price\": 315.0\n}"
+        },
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[admin_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_2_11",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_2",
+        "name": "2.11 Feed interno con token de usuario (403)",
+        "description": "Solo tokens de servicio con scope market:events:read (Order, Analytics).",
+        "method": "GET",
+        "url": "${[market_url]}/internal/v1/market/events?after=0&limit=10",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 35.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_2_12",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_2",
+        "name": "2.12 Reanudar simulador (ADMIN)",
+        "description": "",
+        "method": "PUT",
+        "url": "${[market_url]}/api/v1/market/admin/simulator",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 36.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"running\": true\n}"
+        },
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[admin_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_3_01",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_3",
+        "name": "3.01 Mi cartera (Ana)",
+        "description": "available / reserved / total. Tras crear la compra de 4.01 verá reserved = 180.00.",
+        "method": "GET",
+        "url": "${[wallet_url]}/api/v1/wallet/me",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 37.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_3_02",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_3",
+        "name": "3.02 Mis movimientos (Ana)",
+        "description": "",
+        "method": "GET",
+        "url": "${[wallet_url]}/api/v1/wallet/me/movements",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 38.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_3_03",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_3",
+        "name": "3.03 Mis reservas (Ana)",
+        "description": "",
+        "method": "GET",
+        "url": "${[wallet_url]}/api/v1/wallet/me/reservations",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 39.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_3_04",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_3",
+        "name": "3.04 Cartera de Ana con token de Bruno (403)",
+        "description": "",
+        "method": "GET",
+        "url": "${[wallet_url]}/api/v1/wallet/accounts/${[ana_id]}",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 40.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[bruno_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_3_05",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_3",
+        "name": "3.05 Cartera de Ana como ADMIN (200)",
+        "description": "",
+        "method": "GET",
+        "url": "${[wallet_url]}/api/v1/wallet/accounts/${[ana_id]}",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 41.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[admin_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_3_06",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_3",
+        "name": "3.06 Ruta interna con token de usuario (403)",
+        "description": "Solo Order (scope wallet:write) puede mover dinero.",
+        "method": "POST",
+        "url": "${[wallet_url]}/internal/v1/wallet/order-updates",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 42.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"orderId\": \"x\",\n  \"userId\": \"${[ana_id]}\",\n  \"side\": \"BUY\",\n  \"symbol\": \"AAPL\",\n  \"quantity\": 1,\n  \"estimatedAmount\": 1,\n  \"status\": \"PENDING\"\n}"
+        },
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_4_01",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_4",
+        "name": "4.01 Comprar 2 AAPL LIMIT 90 → order_id (201 PENDING)",
+        "description": "Order reserva 180.00 en Wallet antes de aceptar. Encadene order_id = $.id. Si responde 400 UNKNOWN_SYMBOL espere 2-3 s: Order aún no leyó el catálogo de Market.",
+        "method": "POST",
+        "url": "${[order_url]}/api/v1/orders",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "ana-compra-001"
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 43.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"side\": \"BUY\",\n  \"type\": \"LIMIT\",\n  \"symbol\": \"AAPL\",\n  \"quantity\": 2,\n  \"limitPrice\": 90\n}"
+        },
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_4_02",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_4",
+        "name": "4.02 Repetir la misma compra (200, Idempotency-Replayed)",
+        "description": "",
+        "method": "POST",
+        "url": "${[order_url]}/api/v1/orders",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "ana-compra-001"
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 44.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"side\": \"BUY\",\n  \"type\": \"LIMIT\",\n  \"symbol\": \"AAPL\",\n  \"quantity\": 2,\n  \"limitPrice\": 90\n}"
+        },
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_4_03",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_4",
+        "name": "4.03 Misma clave con otros datos (409)",
+        "description": "",
+        "method": "POST",
+        "url": "${[order_url]}/api/v1/orders",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "ana-compra-001"
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 45.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"side\": \"BUY\",\n  \"type\": \"LIMIT\",\n  \"symbol\": \"AAPL\",\n  \"quantity\": 3,\n  \"limitPrice\": 90\n}"
+        },
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_4_04",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_4",
+        "name": "4.04 Consultar la orden (PENDING)",
+        "description": "",
+        "method": "GET",
+        "url": "${[order_url]}/api/v1/orders/${[order_id]}",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 46.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_4_05",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_4",
+        "name": "4.05 Bajar AAPL a 85.00 (ADMIN) → ejecuta",
+        "description": "Order lee el precio en ≤2 s, liquida en Wallet (cobra 170) y Portfolio (+2 AAPL).",
+        "method": "PUT",
+        "url": "${[market_url]}/api/v1/market/admin/stocks/AAPL/price",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 47.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"price\": 85.0\n}"
+        },
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[admin_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_4_06",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_4",
+        "name": "4.06 Consultar la orden (EXECUTED a 85)",
+        "description": "",
+        "method": "GET",
+        "url": "${[order_url]}/api/v1/orders/${[order_id]}",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 48.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_4_07",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_4",
+        "name": "4.07 Mis órdenes",
+        "description": "",
+        "method": "GET",
+        "url": "${[order_url]}/api/v1/orders?limit=50&offset=0",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 49.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_4_08",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_4",
+        "name": "4.08 Vender 2 AAPL LIMIT 120 → sell_order_id (201)",
+        "description": "Portfolio reserva los 2 títulos. Encadene sell_order_id = $.id.",
+        "method": "POST",
+        "url": "${[order_url]}/api/v1/orders",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "ana-venta-001"
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 50.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"side\": \"SELL\",\n  \"type\": \"LIMIT\",\n  \"symbol\": \"AAPL\",\n  \"quantity\": 2,\n  \"limitPrice\": 120\n}"
+        },
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_4_09",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_4",
+        "name": "4.09 Vender 1 más (409 INSUFFICIENT_POSITION)",
+        "description": "",
+        "method": "POST",
+        "url": "${[order_url]}/api/v1/orders",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "ana-venta-002"
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 51.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"side\": \"SELL\",\n  \"type\": \"LIMIT\",\n  \"symbol\": \"AAPL\",\n  \"quantity\": 1,\n  \"limitPrice\": 120\n}"
+        },
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_4_10",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_4",
+        "name": "4.10 Cancelar la venta (CANCELLED)",
+        "description": "Libera la reserva de títulos. Repetir es idempotente.",
+        "method": "POST",
+        "url": "${[order_url]}/api/v1/orders/${[sell_order_id]}/cancel",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 52.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_4_11",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_4",
+        "name": "4.11 Cancelar una orden EXECUTED (409)",
+        "description": "",
+        "method": "POST",
+        "url": "${[order_url]}/api/v1/orders/${[order_id]}/cancel",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 53.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_4_12",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_4",
+        "name": "4.12 Bruno compra sin saldo (409 INSUFFICIENT_FUNDS)",
+        "description": "",
+        "method": "POST",
+        "url": "${[order_url]}/api/v1/orders",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "bruno-sin-saldo-001"
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 54.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"side\": \"BUY\",\n  \"type\": \"LIMIT\",\n  \"symbol\": \"AAPL\",\n  \"quantity\": 100000,\n  \"limitPrice\": 90\n}"
+        },
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[bruno_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_4_13",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_4",
+        "name": "4.13 Bruno consulta la orden de Ana (404)",
+        "description": "",
+        "method": "GET",
+        "url": "${[order_url]}/api/v1/orders/${[order_id]}",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 55.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[bruno_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_4_14",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_4",
+        "name": "4.14 Compra a mercado (MARKET, ejecuta ya)",
+        "description": "",
+        "method": "POST",
+        "url": "${[order_url]}/api/v1/orders",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "ana-market-001"
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 56.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"side\": \"BUY\",\n  \"type\": \"MARKET\",\n  \"symbol\": \"AAPL\",\n  \"quantity\": 1\n}"
+        },
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_4_15",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_4",
+        "name": "4.15 Sin Idempotency-Key (400)",
+        "description": "",
+        "method": "POST",
+        "url": "${[order_url]}/api/v1/orders",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 57.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"side\": \"BUY\",\n  \"type\": \"LIMIT\",\n  \"symbol\": \"AAPL\",\n  \"quantity\": 1,\n  \"limitPrice\": 90\n}"
+        },
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_4_16",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_4",
+        "name": "4.16 Símbolo inexistente (400 UNKNOWN_SYMBOL)",
+        "description": "",
+        "method": "POST",
+        "url": "${[order_url]}/api/v1/orders",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Idempotency-Key",
+            "value": "ana-xyz-001"
+          },
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 58.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"side\": \"BUY\",\n  \"type\": \"LIMIT\",\n  \"symbol\": \"NOEXISTE\",\n  \"quantity\": 1,\n  \"limitPrice\": 10\n}"
+        },
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_4_17",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_4",
+        "name": "4.17 Sin token (401)",
+        "description": "",
+        "method": "GET",
+        "url": "${[order_url]}/api/v1/orders",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 59.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_4_18",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_4",
+        "name": "4.18 Outbox con token de usuario (403)",
+        "description": "",
+        "method": "GET",
+        "url": "${[order_url]}/internal/v1/events?after=0&limit=10",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 60.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_5_01",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_5",
+        "name": "5.01 Mi portafolio (Ana)",
+        "description": "Tras 4.06: AAPL quantity 2, averagePrice 85.00, valorado al precio actual de Market.",
+        "method": "GET",
+        "url": "${[portfolio_url]}/api/v1/portfolio/me",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 61.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_5_02",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_5",
+        "name": "5.02 Portafolio de Ana como ADMIN (200)",
+        "description": "",
+        "method": "GET",
+        "url": "${[portfolio_url]}/api/v1/portfolio/users/${[ana_id]}",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 62.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[admin_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_5_03",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_5",
+        "name": "5.03 Portafolio de Ana con token de Bruno (403)",
+        "description": "",
+        "method": "GET",
+        "url": "${[portfolio_url]}/api/v1/portfolio/users/${[ana_id]}",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 63.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[bruno_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_5_04",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_5",
+        "name": "5.04 Reserva de la venta (token de servicio)",
+        "description": "Con el token de 1.15 (scope portfolio:write). Tras 4.10: status RELEASED.",
+        "method": "GET",
+        "url": "${[portfolio_url]}/internal/v1/portfolio/reservations/${[sell_order_id]}",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 64.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[service_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_5_05",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_5",
+        "name": "5.05 Ruta interna con token de usuario (403)",
+        "description": "",
+        "method": "GET",
+        "url": "${[portfolio_url]}/internal/v1/portfolio/reservations/${[sell_order_id]}",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 65.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_6_01",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_6",
+        "name": "6.01 Notificaciones de Ana (ORDER_EXECUTED)",
+        "description": "",
+        "method": "GET",
+        "url": "${[analytics_url]}/api/v1/notifications?limit=20",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 66.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_6_02",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_6",
+        "name": "6.02 Notificaciones de Bruno (PRICE_ALERT)",
+        "description": "",
+        "method": "GET",
+        "url": "${[analytics_url]}/api/v1/notifications?limit=20",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 67.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[bruno_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_6_03",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_6",
+        "name": "6.03 Resumen de actividad (MapReduce)",
+        "description": "",
+        "method": "GET",
+        "url": "${[analytics_url]}/api/v1/analytics/summary?rankBy=OPERATIONS&top=5",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 68.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_6_04",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_6",
+        "name": "6.04 Sin token (401)",
+        "description": "",
+        "method": "GET",
+        "url": "${[analytics_url]}/api/v1/notifications",
+        "urlParameters": [],
+        "headers": [],
+        "sortPriority": 69.0,
+        "bodyType": null,
+        "body": {},
+        "authenticationType": "none",
+        "authentication": {}
+      },
+      {
+        "model": "http_request",
+        "id": "GENERATE_ID::rq_6_05",
+        "workspaceId": "GENERATE_ID::wk_stockmarket",
+        "folderId": "GENERATE_ID::fl_6",
+        "name": "6.05 Publicar evento con token de usuario (403)",
+        "description": "",
+        "method": "POST",
+        "url": "${[analytics_url]}/internal/v1/events",
+        "urlParameters": [],
+        "headers": [
+          {
+            "enabled": true,
+            "name": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "sortPriority": 70.0,
+        "bodyType": "application/json",
+        "body": {
+          "text": "{\n  \"eventId\": \"manual-1\",\n  \"eventType\": \"ORDER_EXECUTED\",\n  \"occurredAt\": \"2026-12-14T15:00:00Z\",\n  \"payload\": {}\n}"
+        },
+        "authenticationType": "bearer",
+        "authentication": {
+          "token": "${[ana_token]}"
+        }
+      }
+    ]
+  }
+}

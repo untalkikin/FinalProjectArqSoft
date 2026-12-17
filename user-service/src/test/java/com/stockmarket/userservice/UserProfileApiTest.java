@@ -36,10 +36,10 @@ class UserProfileApiTest extends IntegrationTestSupport {
     }
 
     @Test
-    void schemaMigrationsV1AndV2AreApplied() {
+    void schemaMigrationsV1ToV3AreApplied() {
         List<String> versions = jdbc.queryForList(
                 "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank", String.class);
-        assertThat(versions).containsExactly("1", "2");
+        assertThat(versions).containsExactly("1", "2", "3");
     }
 
     @Test

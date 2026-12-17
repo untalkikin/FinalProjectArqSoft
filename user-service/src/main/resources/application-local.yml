@@ -13,3 +13,10 @@ app:
       secret: ${JWT_SECRET:local-dev-secret-change-me-0123456789abcdef}
       issuer: ${JWT_ISSUER:stockmarket-local}
       audiences: ${JWT_AUDIENCES:${JWT_AUDIENCE:stockmarket}}
+  auth:
+    # Secretos FICTICIOS de los clientes de servicio en local (los mismos que traen Order y Analytics en local).
+    service-clients:
+      order-service:
+        secret: ${ORDER_SERVICE_CLIENT_SECRET:local-order-service-secret}
+      analytics-service:
+        secret: ${ANALYTICS_SERVICE_CLIENT_SECRET:local-analytics-service-secret}

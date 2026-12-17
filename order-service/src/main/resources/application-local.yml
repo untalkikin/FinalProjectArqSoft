@@ -1,13 +1,27 @@
-# Synthetic standalone demo only; consistent with the User Service local issuer.
+# Perfil SOLO para desarrollo local (valores FICTICIOS). Cualquier variable de entorno con el mismo nombre los
+# sobrescribe. Activa además: HS256 con el secreto compartido del User Service y POST /dev/tokens.
+#
+# PostgreSQL propio de Order: docker compose up -d order-db   (localhost:5437)
+# Servicios: User 8081 · Market 8082 · Portfolio 8084 · Wallet 8085 (deben estar arriba para operar).
 server:
   address: ${SERVER_ADDRESS:127.0.0.1}
 spring:
   datasource:
-    url: ${DB_URL:jdbc:h2:mem:orders;MODE=PostgreSQL;DB_CLOSE_DELAY=-1}
-    username: ${DB_USERNAME:sa}
-    password: ${DB_PASSWORD:}
+    url: ${DB_URL:jdbc:postgresql://localhost:5437/order_service}
+    username: ${DB_USERNAME:order_service}
+    password: ${DB_PASSWORD:local-dev-password}
 app:
   jwt:
     issuer: ${JWT_ISSUER:stockmarket-local}
     audiences: ${JWT_AUDIENCES:stockmarket}
     secret: ${JWT_SECRET:local-dev-secret-change-me-0123456789abcdef}
+  integration:
+    auth:
+      base-url: ${USER_SERVICE_URL:http://localhost:8081}
+      client-secret: ${ORDER_SERVICE_CLIENT_SECRET:local-order-service-secret}
+    wallet:
+      base-url: ${WALLET_URL:http://localhost:8085}
+    portfolio:
+      base-url: ${PORTFOLIO_URL:http://localhost:8084}
+    market:
+      base-url: ${MARKET_URL:http://localhost:8082}

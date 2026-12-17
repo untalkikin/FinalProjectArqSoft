@@ -3,6 +3,8 @@ server:
   error:
     include-message: never
 spring:
+  application:
+    name: order-service
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
@@ -26,3 +28,35 @@ app:
   quotes:
     max-age-seconds: ${QUOTE_MAX_AGE_SECONDS:300}
     max-future-seconds: 30
+  # Servicios reales con los que se integra Order (todos obligatorios; no hay simuladores).
+  integration:
+    timeout-ms: ${INTEGRATION_TIMEOUT_MS:3000}
+    # Emisor de tokens de servicio: User Service (POST /api/v1/auth/service-token).
+    auth:
+      base-url: ${USER_SERVICE_URL:}
+      client-id: ${ORDER_SERVICE_CLIENT_ID:order-service}
+      client-secret: ${ORDER_SERVICE_CLIENT_SECRET:}
+    # Order → Wallet: reservar, liberar y cobrar/abonar dinero.
+    wallet:
+      base-url: ${WALLET_URL:}
+    # Order → Portfolio: reservar títulos de las ventas y registrar ejecuciones.
+    portfolio:
+      base-url: ${PORTFOLIO_URL:}
+    # Market → Order: Order lee el feed PRICE_UPDATED de Market (polling).
+    market:
+      base-url: ${MARKET_URL:}
+      poll-enabled: ${MARKET_POLL_ENABLED:true}
+      poll-interval-ms: ${MARKET_POLL_INTERVAL_MS:2000}
+      batch-size: ${MARKET_POLL_BATCH_SIZE:200}
+  # Saga Order ↔ Wallet/Portfolio: reintentos automáticos de lo que quedó a medias.
+  saga:
+    recovery-enabled: ${SAGA_RECOVERY_ENABLED:true}
+    recovery-interval-ms: ${SAGA_RECOVERY_INTERVAL_MS:10000}
+    reservation-timeout-seconds: ${SAGA_RESERVATION_TIMEOUT_SECONDS:30}
+    retry-after-seconds: ${SAGA_RETRY_AFTER_SECONDS:10}
+    max-attempts: ${SAGA_MAX_ATTEMPTS:20}
+
+# Cada línea de log lleva el X-Correlation-ID de la petición: [cid:…]
+logging:
+  pattern:
+    level: "%5p [cid:%X{cid:-}]"

@@ -27,7 +27,7 @@ services:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: local
-      SERVER_PORT: 8083
+      SERVER_PORT: 8084
       DB_URL: jdbc:postgresql://portfolio-db:5432/portfolio_service
       DB_USERNAME: portfolio_service
       DB_PASSWORD: local-dev-password
@@ -37,7 +37,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      - "8083:8083"
+      - "8084:8084"
 
 volumes:
   portfolio-db-data:

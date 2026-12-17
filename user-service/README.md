@@ -1,24 +1,34 @@
 # User Service — StockMarket 2.0
 
-Microservicio responsable de los **perfiles de usuario** y de la **vinculación entre la identidad del emisor de tokens y
-el `userId` interno** de StockMarket 2.0. Versión `0.2.0`.
+Microservicio responsable de los **usuarios de StockMarket 2.0**: registro, inicio de sesión con **JWT**, **roles**
+(`ADMIN` e `INVERSIONISTA`), perfiles y vinculación entre la identidad del emisor de tokens y el `userId` interno.
+Versión `0.2.0`.
+
+**Estudiante 1 · Seguridad básica de usuarios** → ver [Qué cubre del enunciado](#estudiante-1--qué-cubre-del-enunciado)
+y la [demostración con Yaak](#demostración-con-yaak-estudiante-1).
 
 ## Responsabilidad y dependencias
 
 **Hace**
 
+- **Registro** (`POST /api/v1/auth/register`) e **inicio de sesión** (`POST /api/v1/auth/login`) con email y
+  contraseña (hash BCrypt).
+- **Emite** el JWT de acceso con `user_id` y `roles`, con el formato que ya validan Market, Order, Wallet y Analytics.
+- **Roles** `ADMIN` e `INVERSIONISTA`; un ADMIN lista usuarios y cambia roles (`/api/v1/admin/**`).
+- **Protege los datos privados**: `GET /api/v1/users/{userId}` solo para el propio usuario o un ADMIN (403 a otro).
 - Guarda el perfil de cada usuario (`userId`, `displayName`, `createdAt`, `updatedAt`) en su propia base PostgreSQL.
 - Mantiene la vinculación única `(iss, sub) -> userId` y **genera** el `userId` (UUID) en el alta.
 - Expone el perfil propio (`GET /api/v1/users/me`, ruta pública) y el alta idempotente
   (`PUT /internal/v1/users/by-identity`, ruta interna).
-- Valida los JWT con Spring Security OAuth2 Resource Server: firma (JWKS), expiración, emisor, audiencia, scope y claim `user_id`.
+- Valida los JWT con Spring Security OAuth2 Resource Server: firma, expiración, emisor, audiencia, scope, roles y claim `user_id`.
 
-**No hace:** registro público, inicio de sesión, emisión de tokens, roles, suspensión ni edición de perfil. Ningún
-contrato del repositorio los asigna a este módulo (ver [Supuestos y pendientes](#supuestos-y-decisiones-pendientes)).
+**No hace:** suspensión de cuentas, recuperación de contraseña, *refresh tokens*, revocación de tokens ni edición de
+perfil. Están fuera del alcance del enunciado.
 
 | Módulo | Relación | Estado |
 |---|---|---|
-| Auth / registro (otro responsable) | Emite los JWT y publica el JWKS. Llama al alta interna y copia `userId` al claim `user_id` | Pendiente de integrar. En local se simula con `POST /dev/tokens` |
+| Market, Order, Wallet, Analytics | Validan el JWT del login: mismo `iss`, `aud`, secreto HS256 en local y claims `user_id` / `roles` | Compatible en el perfil `local` sin cambios en esos servicios |
+| Auth externo (opcional) | Si el equipo usa otro emisor, publica su JWKS (`JWT_JWK_SET_URI`) y llama al alta interna | Soportado; entonces el login local responde 503 |
 | API Gateway | Expone `/api/**` y **no** debe exponer `/internal/**` | Pendiente |
 | Portfolio, Orders y otros | Leen `user_id` del JWT como clave del usuario | Propuesta |
 
@@ -39,25 +49,32 @@ contrato del repositorio los asigna a este módulo (ver [Supuestos y pendientes]
 | `DB_URL` | **Sí** | `jdbc:postgresql://localhost:5433/user_service` | JDBC de PostgreSQL |
 | `DB_USERNAME` | **Sí** | `user_service` | Usuario de la BD |
 | `DB_PASSWORD` | **Sí** | `local-dev-password` | Contraseña de la BD |
-| `JWT_JWK_SET_URI` | **Sí** | — | URL del JWKS del emisor (RS256) |
-| `JWT_ISSUER` | **Sí** | `stockmarket-local` | Valor exacto esperado en `iss` |
+| `JWT_SIGNING_KEY_PATH` | Una de las dos | — | PEM PKCS#8 con la clave privada RSA. El User Service **emite** los tokens del login (RS256) y publica `/.well-known/jwks.json` |
+| `JWT_JWK_SET_URI` | Una de las dos | — | URL del JWKS de un emisor **externo** (RS256). Entonces el login responde 503 |
+| `JWT_ISSUER` | **Sí** | `stockmarket-local` | Valor exacto esperado en `iss` (y el que pone el login) |
 | `JWT_AUDIENCES` | **Sí** | `stockmarket` | Audiencias aceptadas, separadas por comas. `aud` debe contener alguna |
-| `JWT_SECRET` | No se acepta | `local-dev-secret-change-me-0123456789abcdef` | Secreto HS256 (≥ 32 bytes). **Solo perfil `local`** |
+| `JWT_SECRET` | No se acepta | `local-dev-secret-change-me-0123456789abcdef` | Secreto HS256 (≥ 32 bytes). **Solo perfil `local`**; es el mismo de Market, Order, Wallet y Analytics |
+| `JWT_ACCESS_TOKEN_TTL` | No | `PT1H` | Vigencia del token del login (ISO-8601, máximo 24 h) |
+| `ROLES_CLAIM` | No | `roles` | Claim con los roles (igual que Market y Wallet) |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | No | — | Crea el primer ADMIN al arrancar si el email no existe. En `local` ya existe `admin@stockmarket.local` |
 | `PROVISIONING_SCOPE` | No | `users:provision` | Scope requerido en la ruta interna |
 | `IDENTITY_SUBJECT_IS_USER_ID` | No | `false` | `true` si se acuerda que `sub` es el UUID interno |
 | `IDENTITY_USER_ID_CLAIM` | No | `user_id` | Nombre del claim con el UUID interno |
 
-Sin `JWT_JWK_SET_URI`, `JWT_ISSUER` o `JWT_AUDIENCES` el servicio **no arranca** fuera de `local`. Tampoco arranca si
-solo se le da `JWT_SECRET`. Ejemplo con valores ficticios en [`.env.example`](.env.example).
+Fuera de `local` el servicio **no arranca** sin `JWT_ISSUER`, `JWT_AUDIENCES` y una de `JWT_SIGNING_KEY_PATH` o
+`JWT_JWK_SET_URI` (no ambas). Tampoco arranca si solo se le da `JWT_SECRET`. Ejemplo con valores ficticios en
+[`.env.example`](.env.example).
 
-Ejemplo de configuración de integración (valores ficticios):
+Ejemplo de integración en el que el User Service es el emisor (valores ficticios):
 
 ```bash
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt-signing.pem   # fuera de git
 export DB_URL=jdbc:postgresql://user-db:5432/user_service DB_USERNAME=user_service DB_PASSWORD='***'
-export JWT_JWK_SET_URI=https://auth.example.invalid/.well-known/jwks.json
-export JWT_ISSUER=https://auth.example.invalid
-export JWT_AUDIENCES=stockmarket
+export JWT_SIGNING_KEY_PATH=/run/secrets/jwt-signing.pem
+export JWT_ISSUER=http://user-service:8081 JWT_AUDIENCES=stockmarket
+export ADMIN_EMAIL=admin@example.invalid ADMIN_PASSWORD='***'
 java -jar target/user-service-0.2.0-SNAPSHOT.jar
+# Los demás servicios: JWT_JWK_SET_URI=http://user-service:8081/.well-known/jwks.json y el mismo JWT_ISSUER
 ```
 
 ### PostgreSQL con Docker Compose
@@ -66,8 +83,8 @@ java -jar target/user-service-0.2.0-SNAPSHOT.jar
 persisten en el volumen `user-db-data`.
 
 ```bash
-docker compose up -d --wait     # levantar y esperar a que esté sano
-docker compose ps               # estado
+docker compose up -d --wait user-db   # solo la base, esperando a que esté sana
+docker compose ps                     # estado
 docker compose stop             # parar SIN borrar datos
 ```
 
@@ -79,6 +96,7 @@ docker compose stop             # parar SIN borrar datos
 |---|---|
 | `V1__create_user_profiles.sql` | Tabla `user_profiles` y trigger de `updated_at` |
 | `V2__create_user_identities.sql` | Tabla `user_identities`: PK `(issuer, subject)`, `UNIQUE (user_id, issuer)`, FK diferida al perfil |
+| `V3__create_user_credentials.sql` | Tabla `user_credentials`: email único, hash BCrypt y rol (`ADMIN`/`INVERSIONISTA`), FK diferida al perfil |
 
 - Todos los perfiles usan **el mismo conjunto** de migraciones (`classpath:db/migration`) con validación estricta.
 - Los **datos de prueba** no son migraciones. Los inserta `LocalSeedData` al arrancar, solo con el perfil `local`, con
@@ -124,7 +142,7 @@ Todos los comandos se ejecutan dentro de `user-service/`.
 
 ```bash
 cd user-service
-docker compose up -d --wait                                   # 1. PostgreSQL en localhost:5433
+docker compose up -d --wait user-db                           # 1. Solo PostgreSQL en localhost:5433
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local      # 2. Servicio en http://localhost:8081
 #   Windows:  .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
 curl http://localhost:8081/actuator/health                    # 3. {"status":"UP"...}
@@ -138,17 +156,25 @@ JAR: `./mvnw package` y luego `java -jar target/user-service-0.2.0-SNAPSHOT.jar 
 ./mvnw test          # requiere Docker en ejecución
 ```
 
-Son 49 pruebas. Las de integración usan PostgreSQL 16 real (Testcontainers 1.21.4, compatible con Docker Engine 29) y,
+Las de integración usan PostgreSQL 16 real (Testcontainers 1.21.4, compatible con Docker Engine 29) y,
 en modo integración, un emisor de prueba que firma RS256 y publica su JWKS por HTTP, como el emisor real. Sin Docker,
-las pruebas de integración **fallan**: no se omiten. Sin Docker solo se pueden ejecutar las independientes:
-`./mvnw test -Dtest=SecurityConfigTest`. Surefire fija un `DB_URL` inválido para que ninguna prueba pueda escribir en la base de desarrollo.
+las pruebas de integración **fallan**: no se omiten. Surefire fija un `DB_URL` inválido para que ninguna prueba pueda
+escribir en la base de desarrollo. Sin Docker se pueden ejecutar las unitarias de seguridad (16):
+
+```bash
+./mvnw test -Dtest='SecurityConfigTest,TokenServiceTest,RoleAndScopeAuthoritiesConverterTest'
+#   Windows: .\mvnw.cmd test "-Dtest=SecurityConfigTest,TokenServiceTest,RoleAndScopeAuthoritiesConverterTest"
+```
 
 | Clase | Qué cubre |
 |---|---|
-| `UserProfileApiTest` (15) | JWT válido, `aud` incorrecta, otra `aud` aceptada, `iss` incorrecto, expirado, clave no publicada, HS256 en modo JWKS, sin token, `user_id` que coincide, que no coincide o que no es UUID, identidad sin perfil (404), mismo `sub` con otro `iss`, V1+V2 aplicadas |
+| `AuthApiTest` (12) — **Estudiante 1** | Registro → login → recurso protegido; email duplicado sin distinguir mayúsculas (409); validaciones (400) sin escrituras; contraseña incorrecta y email desconocido con el mismo 401; **401** sin token, con token falsificado, expirado o con el rol alterado; **403** de un inversionista a los datos de otro y a `/admin`; ADMIN lista, consulta y cambia roles; no puede quitarse su propio rol; admin inicial idempotente; JWKS sin parte privada |
+| `TokenServiceTest` (8, sin Docker) | HS256 local validado con el mismo decodificador que el resto de servicios; RS256 con la clave propia; firma de otra clave, rol alterado y token expirado rechazados; 503 sin emisor; clave débil o inválida |
+| `RoleAndScopeAuthoritiesConverterTest` (4, sin Docker) | `roles` (lista o texto) → `ROLE_*`, `scope` → `SCOPE_*` |
+| `UserProfileApiTest` (15) | JWT válido, `aud` incorrecta, otra `aud` aceptada, `iss` incorrecto, expirado, clave no publicada, HS256 en modo JWKS, sin token, `user_id` que coincide, que no coincide o que no es UUID, identidad sin perfil (404), mismo `sub` con otro `iss`, V1 a V3 aplicadas |
 | `ProvisioningApiTest` (15) | Sin token (401), usuario final (403), otros scopes (403), 201 y luego 200 con el mismo UUID, reintento que conserva el `displayName` editado, alta seguida de `GET /me` con y sin `user_id`, validaciones (400), **16 altas HTTP simultáneas ×5 repeticiones: un 201, mismo UUID, un solo perfil** |
 | `SubjectIsUserIdModeTest` (4) | Modo `sub = userId`: `userId == sub`, `sub` que no es UUID, perfil heredado sin vinculación, altas concurrentes |
-| `LocalProfileTest` (4) | Perfil `local`: datos de prueba, idempotencia (sin rastro en Flyway), `/dev/tokens`, alta local |
+| `LocalProfileTest` (5) | Perfil `local`: datos de prueba, idempotencia (sin rastro en Flyway), `/dev/tokens`, alta local y el guion de la demostración con los usuarios semilla |
 | `FlywayTransitionTest` (5) | Validación estricta en bases nuevas, base 0.1.0 (falla en modo estricto y migra con el ajuste), `repair`, arranque alternando con y sin `local` sobre la misma base |
 | `OpenApiContractTest` (2) | `openapi.yaml` se puede parsear, sus `$ref` resuelven y documenta exactamente las rutas implementadas |
 | `SecurityConfigTest` (4, sin Docker) | HS256 rechazado fuera de `local`, `iss` y `aud` obligatorios, secreto corto |
@@ -157,7 +183,13 @@ las pruebas de integración **fallan**: no se omiten. Sin Docker solo se pueden 
 
 | Método | Ruta | Tipo | Autenticación | Respuestas |
 |---|---|---|---|---|
+| `POST` | `/api/v1/auth/register` | **Pública** | Ninguna. Crea una cuenta `INVERSIONISTA` | 201 · 400 · 409 |
+| `POST` | `/api/v1/auth/login` | **Pública** | Ninguna. Devuelve el JWT | 200 · 400 · 401 · 503 |
+| `GET` | `/.well-known/jwks.json` | **Pública** (servicios) | Ninguna. Clave pública RS256 (vacía en local) | 200 |
 | `GET` | `/api/v1/users/me` | **Pública** (cliente) | JWT de usuario | 200 · 401 · 404 |
+| `GET` | `/api/v1/users/{userId}` | **Pública** | JWT: el propio usuario o `ADMIN` | 200 · 400 · 401 · 403 · 404 |
+| `GET` | `/api/v1/admin/users?limit&offset` | Administración | JWT con rol `ADMIN` | 200 · 400 · 401 · 403 |
+| `PUT` | `/api/v1/admin/users/{userId}/role` | Administración | JWT con rol `ADMIN` | 200 · 400 · 401 · 403 · 404 · 409 |
 | `PUT` | `/internal/v1/users/by-identity` | **Interna** (servicio de alta) | JWT de servicio con scope `users:provision` | 201 · 200 · 400 · 401 · 403 · 409 |
 | `GET` | `/actuator/health` | Operación | Ninguna | 200 |
 | `POST` | `/dev/tokens` | **Solo perfil `local`**, fuera del contrato | Ninguna | 200. En otros perfiles responde 404 |
@@ -345,6 +377,114 @@ Resultado obtenido: el alta devolvió 201 con `userId 3eaa63f1-…`, el reintent
    registra o lee datos con `user_id`. Debe coincidir con el `userId` de los pasos 3, 4 y 7.
 9. Verificar que el gateway **no** expone `/internal/**`.
 
+## Estudiante 1 · Qué cubre del enunciado
+
+| Requisito | Implementación |
+|---|---|
+| Registro e inicio de sesión | `POST /api/v1/auth/register` (email único, contraseña con BCrypt) y `POST /api/v1/auth/login` |
+| Generar y validar un token JWT | `TokenService` firma (HS256 en local / RS256 con `JWT_SIGNING_KEY_PATH`); `SecurityConfig` valida firma, `exp`, `iss`, `aud` y `user_id` |
+| Distinguir ADMIN e INVERSIONISTA | Claim `roles` → `ROLE_ADMIN` / `ROLE_INVERSIONISTA`. El registro crea `INVERSIONISTA`; `/api/v1/admin/**` exige `ADMIN` |
+| Un usuario no accede a los datos privados de otro | `GET /api/v1/users/{userId}`: 403 si no es el propio ni ADMIN (sin revelar si el ID existe) |
+| Demostración: login, recurso protegido, 401/403 | [Demostración con Yaak](#demostración-con-yaak-estudiante-1) |
+| Pruebas de autenticación y autorización | `AuthApiTest`, `TokenServiceTest`, `RoleAndScopeAuthoritiesConverterTest`, `LocalProfileTest` |
+| Mejora secundaria (solo una) | Administración de roles: `GET /api/v1/admin/users` y `PUT /api/v1/admin/users/{userId}/role` |
+
+**Escenario obligatorio "Usuario sin permiso"** (§5): un `INVERSIONISTA` recibe 403 al pedir los datos de otro usuario
+o una ruta de administración. Sin token, o con un token alterado o expirado, recibe 401.
+
+### Decisión arquitectónica
+
+**El User Service es el emisor de tokens y los demás servicios solo validan.** Cada servicio sigue siendo un
+*resource server* sin estado: no consulta al User Service en cada petición, solo comprueba la firma y los claims.
+
+- **Mismo formato que ya consume el equipo.** El token lleva `iss`, `aud`, `sub`, `user_id` y `roles`, igual que los
+  `/dev/tokens` con los que Market, Order, Wallet y Analytics ya se probaron. En el perfil `local` se firma con el
+  mismo secreto HS256, así que **el token del login funciona en los cinco servicios sin modificarlos**.
+- **Fuera de local, RS256 con JWKS.** La clave privada solo la tiene el User Service. Los demás reciben la clave
+  pública en `/.well-known/jwks.json`, la misma variable `JWT_JWK_SET_URI` que ya exigen. Ningún servicio puede
+  falsificar tokens.
+- **Roles en el token, no en cada servicio.** El rol se decide al iniciar sesión, a partir de la base de datos, y
+  viaja firmado. Un cambio de rol se aplica en el siguiente login; los tokens vigentes duran como máximo 1 h.
+- **Contraseñas:** BCrypt con sal por contraseña. El login responde igual, y con el mismo coste, si el email no existe
+  o si la contraseña es incorrecta, para no revelar qué cuentas existen.
+- **Consistencia:** registro en una transacción; la unicidad del email en PostgreSQL decide entre registros
+  simultáneos y las FK diferidas evitan perfiles huérfanos (mismo patrón que el alta interna).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Usuario (Yaak)
+    participant US as User Service :8081
+    participant DB as PostgreSQL
+    participant M as Market / Order / Wallet / Analytics
+    U->>US: POST /api/v1/auth/register {email, password, displayName}
+    US->>DB: credenciales (BCrypt) + vinculación (iss, sub) + perfil · COMMIT
+    US-->>U: 201 {userId, role: INVERSIONISTA}
+    U->>US: POST /api/v1/auth/login
+    US->>DB: hash y rol del email
+    US-->>U: 200 {access_token (JWT: user_id, roles), expires_in}
+    U->>US: GET /api/v1/users/{otroUserId} (Bearer)
+    US-->>U: 403 FORBIDDEN
+    U->>M: GET ... (mismo Bearer)
+    M->>M: valida firma, iss, aud, exp y lee user_id / roles
+    M-->>U: 200 (o 403 si la ruta exige ADMIN)
+```
+
+## Demostración con Yaak (Estudiante 1)
+
+[Yaak](https://yaak.app) es un cliente de API de escritorio, como Postman.
+
+**1. Arrancar el servicio** (requiere Docker Desktop abierto):
+
+```powershell
+cd user-service
+docker compose up -d --wait user-db                                # solo la base de datos (puerto 5433)
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"     # http://localhost:8081 (deje la terminal abierta)
+```
+
+Alternativa todo en Docker, sin JDK: `docker compose up -d --build` levanta la base **y** el servicio (no ejecute
+además `mvnw`, porque ambos usan el puerto 8081). Logs: `docker compose logs -f user-service`.
+
+Usuarios de prueba del perfil `local` (contraseñas **ficticias**):
+
+| Email | Contraseña | Rol | userId |
+|---|---|---|---|
+| `ana@stockmarket.local` | `Ana12345` | INVERSIONISTA | `11111111-1111-4111-8111-111111111111` |
+| `bruno@stockmarket.local` | `Bruno12345` | INVERSIONISTA | `22222222-2222-4222-8222-222222222222` |
+| `admin@stockmarket.local` | `Admin12345` | ADMIN | `33333333-3333-4333-8333-333333333333` |
+
+**2. Importar la colección.** En Yaak: menú del workspace → **Import** → elegir
+[`postman/user-service-auth.postman_collection.json`](postman/user-service-auth.postman_collection.json).
+Yaak convierte la colección de Postman: 14 peticiones numeradas en el orden de la demo y las variables `base_url`,
+`token_ana`, `token_admin`, `ana_id`, `bruno_id` y `nuevo_id`. Si alguna variable no aparece, créela en
+**Environments**.
+
+**3. Guion.** Después de cada login, copie `access_token` de la respuesta en la variable correspondiente
+(`token_ana` o `token_admin`). En lugar de copiar, puede encadenarlo con la función de plantilla **Response** de
+Yaak (*Response → Body*, JSONPath `$.access_token`).
+
+| # | Petición de la colección | Resultado esperado | Qué demuestra |
+|---|---|---|---|
+| 01 | Registro (Carla) | **201**, `role: INVERSIONISTA` | Registro. Copie `userId` en `nuevo_id` |
+| 02 | Registro repetido | **409** `EMAIL_ALREADY_REGISTERED` | Email único (sin distinguir mayúsculas) |
+| 03 | Login con contraseña incorrecta | **401** `INVALID_CREDENTIALS` | No se emite token |
+| 04 | Login Ana | **200** con `access_token` → `token_ana` | Generación del JWT (pegarlo en [jwt.io](https://jwt.io): `user_id`, `roles`, `exp`) |
+| 05 | Perfil **sin** token | **401** `UNAUTHENTICATED` | Endpoint protegido |
+| 06 | Perfil propio con `token_ana` | **200** perfil de Ana | Validación del JWT |
+| 07 | Datos propios de Ana | **200** con email y rol | El dueño accede a sus datos |
+| 08 | Ana pide los datos de Bruno | **403** `FORBIDDEN` | **Un usuario no ve los datos privados de otro** |
+| 09 | Ana en `/api/v1/admin/users` | **403** `FORBIDDEN` | INVERSIONISTA no es ADMIN |
+| 10 | Login admin | **200** → `token_admin` (`roles: ["ADMIN"]`) | Segundo rol |
+| 11 | Admin lista usuarios | **200** | ADMIN accede a la administración |
+| 12 | Admin cambia el rol de Carla a ADMIN | **200** `role: ADMIN` | Mejora secundaria |
+| 13 | Admin consulta a Bruno | **200** | ADMIN puede ver a cualquier usuario |
+| 14 | JWKS público | **200** `{"keys": []}` en local | El secreto HS256 nunca se publica |
+
+Extra para la defensa: cambie una letra del token en el paso 06 y obtendrá **401**, porque la firma ya no coincide.
+Con Market levantado (`:8082`), `token_ana` también sirve en `GET http://localhost:8082/api/v1/market/stocks`.
+
+Para la evidencia del entregable, capture los pasos 04, 05, 06, 08, 09 y 11.
+
 ## Estructura
 
 ```
@@ -352,11 +492,13 @@ user-service/
 ├── docker-compose.yml, .env.example
 ├── docs/openapi.yaml                 Contrato HTTP (público + interno)
 ├── docs/identity-contract.md         Contrato de identidad para los otros módulos
+├── postman/                          Colección importable en Yaak o Postman (demo del Estudiante 1)
 └── src/main/java/com/stockmarket/userservice/
+    ├── auth/           Registro, login, roles, datos privados y administración (Estudiante 1)
     ├── profile/        GET /api/v1/users/me
     ├── provisioning/   PUT /internal/v1/users/by-identity
     ├── identity/       Vinculación (iss, sub) -> userId y resolución desde el JWT
-    ├── security/       Resource Server: JWKS/HS256-local, iss, aud, scope, user_id
+    ├── security/       Emisión (TokenService, JWKS) y validación de JWT: firma, iss, aud, roles, scope, user_id
     ├── error/          Problem Details
     ├── flyway/         Ajuste temporal para bases 0.1.0
     └── dev/            Solo perfil local: /dev/tokens y datos de prueba
@@ -386,6 +528,6 @@ user-service/
 - [ ] El gateway no debe exponer `/internal/**`.
 - [ ] Compose compartido: nombre del servicio de BD, puertos y credenciales.
 - [ ] Convención de errores común (aquí: RFC 9457 con `code`) y el dominio real de `type`.
-- [ ] Asignación de la edición de perfil (propuesta: `PATCH /api/v1/users/me`, solo `displayName`), los roles, la
-      suspensión y el correo. No se implementan hasta que se asignen a este módulo.
+- [ ] Edición de perfil (propuesta: `PATCH /api/v1/users/me`, solo `displayName`), suspensión de cuentas y
+      recuperación de contraseña: fuera del alcance del Estudiante 1.
 - [ ] Ejecutar `flyway:repair` en las bases creadas con 0.1.0 y después retirar `LegacyLocalSeedFlywayCustomizer`.

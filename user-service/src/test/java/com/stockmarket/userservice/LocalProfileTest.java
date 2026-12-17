@@ -93,4 +93,38 @@ class LocalProfileTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.userId").value(userId));
     }
+
+    private String login(String email, String password) throws Exception {
+        String body = mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return mapper.readTree(body).get("access_token").asText();
+    }
+
+    /** Guion de la demostración (README, "Demostración con Yaak") con los usuarios semilla y HS256. */
+    @Test
+    void demoScriptWithSeedUsers() throws Exception {
+        String ana = login("ana@stockmarket.local", "Ana12345");
+        String admin = login("admin@stockmarket.local", "Admin12345");
+
+        // Login con sub = el de /dev/tokens: el mismo token sirve para /me y para Market, Order, Wallet y Analytics.
+        mvc.perform(get("/api/v1/users/me").header("Authorization", "Bearer " + ana))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.userId").value("11111111-1111-4111-8111-111111111111"));
+        mvc.perform(get("/api/v1/users/22222222-2222-4222-8222-222222222222").header("Authorization", "Bearer " + ana))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/admin/users").header("Authorization", "Bearer " + ana))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/admin/users").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/users/22222222-2222-4222-8222-222222222222").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("bruno@stockmarket.local"));
+        // Contraseña incorrecta -> 401 sin emitir token.
+        mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ana@stockmarket.local\",\"password\":\"incorrecta1\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+        mvc.perform(get("/.well-known/jwks.json")).andExpect(status().isOk()).andExpect(jsonPath("$.keys").isEmpty());
+    }
 }

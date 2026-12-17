@@ -1,5 +1,6 @@
 package com.stockmarket.portfolioservice.market;
 
+import com.stockmarket.portfolioservice.logging.OutboundLoggingInterceptor;
 import java.time.Clock;
 import java.time.Duration;
 import org.springframework.context.annotation.Bean;
@@ -19,7 +20,8 @@ public class MarketClientConfig {
                 SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
                 factory.setConnectTimeout(Duration.ofMillis(props.timeoutMs()));
                 factory.setReadTimeout(Duration.ofMillis(props.timeoutMs()));
-                yield new HttpMarketPriceClient(builder.baseUrl(props.baseUrl()).requestFactory(factory).build());
+                yield new HttpMarketPriceClient(builder.baseUrl(props.baseUrl()).requestFactory(factory)
+                        .requestInterceptor(new OutboundLoggingInterceptor("market")).build());
             }
             default -> throw new IllegalStateException("MARKET_CLIENT_MODE debe ser 'http' o 'mock'");
         };

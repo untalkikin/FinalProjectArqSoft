@@ -45,9 +45,31 @@ app:
     default-period-days: ${ANALYTICS_DEFAULT_PERIOD_DAYS:30}
     # Periodo máximo que se puede consultar de una vez.
     max-period-days: ${ANALYTICS_MAX_PERIOD_DAYS:366}
+  # Feeds que Analytics lee por consulta. Un feed sin URL queda desactivado (aviso al arrancar).
+  integration:
+    timeout-ms: ${INTEGRATION_TIMEOUT_MS:3000}
+    poll-enabled: ${EVENT_POLL_ENABLED:true}
+    poll-interval-ms: ${EVENT_POLL_INTERVAL_MS:3000}
+    batch-size: ${EVENT_POLL_BATCH_SIZE:100}
+    # Token de servicio: User Service (POST /api/v1/auth/service-token).
+    auth:
+      base-url: ${USER_SERVICE_URL:}
+      client-id: ${ANALYTICS_SERVICE_CLIENT_ID:analytics-service}
+      client-secret: ${ANALYTICS_SERVICE_CLIENT_SECRET:}
+    # Order → Analytics: OrderExecuted (scope orders:events:read).
+    order:
+      base-url: ${ORDER_URL:}
+    # Market → Analytics: PRICE_ALERT_TRIGGERED (scope market:events:read).
+    market:
+      base-url: ${MARKET_URL:}
 
 management:
   endpoints:
     web:
       exposure:
         include: health
+
+# Cada línea de log lleva el X-Correlation-ID de la petición: [cid:…]
+logging:
+  pattern:
+    level: "%5p [cid:%X{cid:-}]"

@@ -33,16 +33,51 @@ app:
       # Obligatorios: 'iss' exacto y lista (separada por comas) de audiencias aceptadas en 'aud'.
       issuer: ${JWT_ISSUER:}
       audiences: ${JWT_AUDIENCES:${JWT_AUDIENCE:}}
+    token:
+      # Clave privada RSA (PEM PKCS#8). Con ella el User Service emite tokens RS256 y publica /.well-known/jwks.json.
+      # Sin ella, el login solo emite tokens en el perfil local (HS256 con JWT_SECRET).
+      signing-key-path: ${JWT_SIGNING_KEY_PATH:}
+      access-token-ttl: ${JWT_ACCESS_TOKEN_TTL:PT1H}
+      # Vigencia de los tokens de servicio (POST /api/v1/auth/service-token).
+      service-token-ttl: ${JWT_SERVICE_TOKEN_TTL:PT15M}
     # Scope que debe traer el token de servicio para PUT /internal/v1/users/by-identity.
     provisioning-scope: ${PROVISIONING_SCOPE:users:provision}
+    # Claim con los roles (ADMIN, INVERSIONISTA). Mismo nombre que en Market y Wallet.
+    roles-claim: ${ROLES_CLAIM:roles}
+  auth:
+    # Clientes de servicio (client credentials) que pueden pedir POST /api/v1/auth/service-token.
+    # Sin secreto, el cliente queda deshabilitado. Cada uno recibe SOLO los scopes que necesita.
+    service-clients:
+      order-service:
+        secret: ${ORDER_SERVICE_CLIENT_SECRET:}
+        scopes: wallet:write,portfolio:write,market:events:read
+      analytics-service:
+        secret: ${ANALYTICS_SERVICE_CLIENT_SECRET:}
+        scopes: orders:events:read,market:events:read
+    # Primer administrador fuera del perfil local (opcional; idempotente).
+    bootstrap-admin:
+      email: ${ADMIN_EMAIL:}
+      password: ${ADMIN_PASSWORD:}
+      display-name: ${ADMIN_DISPLAY_NAME:Administrador}
   identity:
     # true solo si el equipo acuerda que 'sub' ES el UUID interno.
     subject-is-user-id: ${IDENTITY_SUBJECT_IS_USER_ID:false}
     # Claim opcional con el UUID interno que el emisor añade tras el alta.
     user-id-claim: ${IDENTITY_USER_ID_CLAIM:user_id}
 
+  integration:
+    # Integración User → Wallet: al registrarse un usuario se abre su cartera. Vacío = deshabilitado (aviso en log).
+    wallet:
+      base-url: ${WALLET_BASE_URL:}
+      timeout-ms: ${WALLET_TIMEOUT_MS:3000}
+
 management:
   endpoints:
     web:
       exposure:
         include: health
+
+# Cada línea de log lleva el X-Correlation-ID de la petición: [cid:…]
+logging:
+  pattern:
+    level: "%5p [cid:%X{cid:-}]"

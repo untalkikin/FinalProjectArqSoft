@@ -113,9 +113,9 @@ Todos los comandos se ejecutan dentro de `portfolio-service/`.
 ```bash
 cd portfolio-service
 docker compose up -d --wait                                   # 1. PostgreSQL en localhost:5435
-./mvnw spring-boot:run -Dspring-boot.run.profiles=local      # 2. Servicio en http://localhost:8083 (precios del Market Service)
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local      # 2. Servicio en http://localhost:8084 (precios del Market Service)
 #   Windows:  .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
-curl http://localhost:8083/actuator/health                    # 3. {"status":"UP"}
+curl http://localhost:8084/actuator/health                    # 3. {"status":"UP"}
 ./scripts/demo.sh                                             # 4. Demostración completa (ver abajo)
 ```
 
@@ -129,7 +129,7 @@ MARKET_CLIENT_MODE=mock ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 **Todo en contenedores (opcional):** `docker compose --profile app up -d --build`. El contenedor busca el Market
 Service en el puerto 8082 del host. Con `MARKET_CLIENT_MODE=mock docker compose --profile app up -d --build` no lo necesita.
 
-> Puertos del equipo: User 8081/5433, Market 8082/5434, **Portfolio 8083/5435**. Pueden correr a la vez. Con el perfil
+> Puertos del equipo: User 8081/5433, Market 8082/5434, **Portfolio 8084/5435** (Order usa 8083). Pueden correr a la vez. Con el perfil
 > `local` los tres comparten `JWT_SECRET`, `iss` y `aud`, así que un token de `/dev/tokens` de cualquiera sirve en todos.
 
 ## Configuración
@@ -137,7 +137,7 @@ Service en el puerto 8082 del host. Con `MARKET_CLIENT_MODE=mock docker compose 
 | Variable | Obligatoria fuera de `local` | Valor por defecto / `local` | Descripción |
 |---|---|---|---|
 | `SPRING_PROFILES_ACTIVE` | — | `local` | `local` activa valores ficticios, HS256, `/dev/tokens` y los datos de prueba |
-| `SERVER_PORT` | No | `8083` | Puerto HTTP |
+| `SERVER_PORT` | No | `8084` | Puerto HTTP |
 | `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | **Sí** | `jdbc:postgresql://localhost:5435/portfolio_service` / `portfolio_service` / `local-dev-password` | PostgreSQL |
 | `JWT_JWK_SET_URI` | **Sí** | — | JWKS del emisor (RS256) |
 | `JWT_ISSUER` | **Sí** | `stockmarket-local` | `iss` exacto |
@@ -232,7 +232,7 @@ Respuesta 201 (aplicada) o 200 (reintento, `applied: false`), con el estado de l
 PowerShell, pasos clave:
 
 ```powershell
-$P = "http://localhost:8083"
+$P = "http://localhost:8084"
 $ANA   = (Invoke-RestMethod -Method Post "$P/dev/tokens").access_token
 $ORDER = (Invoke-RestMethod -Method Post "$P/dev/tokens?sub=order-service&scope=portfolio:write").access_token
 Invoke-RestMethod -Headers @{ Authorization = "Bearer $ANA" } "$P/api/v1/portfolio/me" | ConvertTo-Json -Depth 5

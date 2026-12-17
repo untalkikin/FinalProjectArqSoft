@@ -1,14 +1,15 @@
-FROM eclipse-temurin:21-jdk AS build
-WORKDIR /build
-COPY .mvn .mvn
-COPY mvnw pom.xml ./
-RUN chmod +x mvnw
-COPY src src
-RUN ./mvnw -B -ntp -DskipTests package
+# Imagen del Order Service (multi-stage). Usa Maven de la imagen (no ./mvnw: en Windows puede tener fin de línea CRLF).
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /app
+COPY pom.xml .
+RUN mvn -q -B dependency:go-offline
+COPY src ./src
+RUN mvn -q -B -DskipTests package
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-COPY --from=build /build/target/order-service-0.1.0-SNAPSHOT.jar app.jar
-USER 10001:10001
+RUN useradd --system --uid 10001 order
+COPY --from=build /app/target/order-service-*.jar app.jar
+USER order
 EXPOSE 8083
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

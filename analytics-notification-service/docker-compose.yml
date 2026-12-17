@@ -1,5 +1,5 @@
 # PostgreSQL para desarrollo local del Analytics & Notification Service (credenciales ficticias).
-# Puerto 5434 para no chocar con user-service (5433).
+# Puerto 5436: user 5433, market 5434, portfolio 5435, analytics 5436, order 5437.
 services:
   analytics-db:
     image: postgres:16-alpine
@@ -9,7 +9,7 @@ services:
       POSTGRES_USER: analytics_service
       POSTGRES_PASSWORD: local-dev-password
     ports:
-      - "5434:5432"
+      - "5436:5432"
     volumes:
       - analytics-db-data:/var/lib/postgresql/data
     healthcheck:

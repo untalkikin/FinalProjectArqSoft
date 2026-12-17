@@ -14,11 +14,15 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 public class OrderController {
   private final OrderEngine engine;
+  private final OrderSaga saga;
   private final String userClaim;
 
   public OrderController(
-      OrderEngine engine, @Value("${app.jwt.user-id-claim:user_id}") String userClaim) {
+      OrderEngine engine,
+      OrderSaga saga,
+      @Value("${app.jwt.user-id-claim:user_id}") String userClaim) {
     this.engine = engine;
+    this.saga = saga;
     this.userClaim = userClaim;
   }
 
@@ -38,7 +42,7 @@ public class OrderController {
       @AuthenticationPrincipal Jwt jwt,
       @RequestHeader(name = "Idempotency-Key", required = false) String key,
       @Valid @RequestBody CreateOrder body) {
-    Created result = engine.create(user(jwt), key, body);
+    Created result = saga.create(user(jwt), key, body);
     return ResponseEntity.status(result.replayed() ? 200 : 201)
         .location(URI.create("/api/v1/orders/" + result.order().id()))
         .header("Idempotency-Replayed", Boolean.toString(result.replayed()))
@@ -60,12 +64,12 @@ public class OrderController {
 
   @PostMapping("/api/v1/orders/{id}/cancel")
   Order cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-    return engine.cancel(id, user(jwt));
+    return saga.cancel(id, user(jwt));
   }
 
   @PostMapping("/internal/v1/quotes")
   QuoteResult quote(@Valid @RequestBody QuoteEvent body) {
-    return engine.onQuote(body);
+    return saga.onQuote(body);
   }
 
   @GetMapping("/internal/v1/events")

@@ -29,3 +29,7 @@ target/
 *.iml
 .vscode/
 .env
+
+# Claves privadas (p. ej. JWT_SIGNING_KEY_PATH del User Service): nunca en git
+*.pem
+.archify/

@@ -1,10 +1,14 @@
+# Solo la base de datos de Order, para desarrollar desde el IDE con el perfil local (localhost:5437).
+# El sistema completo (6 servicios + sus bases) se levanta con el docker-compose.yml de la raíz del repositorio.
 services:
   order-db:
     image: postgres:16
     environment:
       POSTGRES_DB: order_service
       POSTGRES_USER: order_service
-      POSTGRES_PASSWORD: local-order-demo-password
+      POSTGRES_PASSWORD: local-dev-password
+    ports:
+      - "127.0.0.1:5437:5432"
     volumes:
       - order-db-data:/var/lib/postgresql/data
     healthcheck:
@@ -12,18 +16,5 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
-  order-service:
-    build: .
-    ports:
-      - "127.0.0.1:8083:8083"
-    environment:
-      SPRING_PROFILES_ACTIVE: local
-      SERVER_ADDRESS: 0.0.0.0
-      DB_URL: jdbc:postgresql://order-db:5432/order_service
-      DB_USERNAME: order_service
-      DB_PASSWORD: local-order-demo-password
-    depends_on:
-      order-db:
-        condition: service_healthy
 volumes:
   order-db-data:

@@ -73,7 +73,7 @@ sequenceDiagram
 
 ```bash
 cd analytics-notification-service
-docker compose up -d --wait                                   # PostgreSQL en localhost:5434
+docker compose up -d --wait                                   # PostgreSQL en localhost:5436
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local      # http://localhost:8086
 #   Windows: .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
 curl http://localhost:8086/actuator/health                    # {"status":"UP"}
@@ -87,12 +87,16 @@ en el panel a los pocos segundos. O ejecute `./scripts/demo.sh` (necesita `curl`
 | Variable | Perfil `local` | Descripción |
 |---|---|---|
 | `SERVER_PORT` | `8086` | Puerto HTTP |
-| `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | `jdbc:postgresql://localhost:5434/analytics_service` / `analytics_service` / `local-dev-password` | PostgreSQL (obligatorias fuera de `local`) |
+| `DB_URL` / `DB_USERNAME` / `DB_PASSWORD` | `jdbc:postgresql://localhost:5436/analytics_service` / `analytics_service` / `local-dev-password` | PostgreSQL (obligatorias fuera de `local`) |
 | `JWT_JWK_SET_URI` | — | JWKS del emisor (RS256). Obligatoria fuera de `local` |
 | `JWT_ISSUER` / `JWT_AUDIENCES` | `stockmarket-local` / `stockmarket` | Iguales que en user-service |
 | `JWT_SECRET` | igual que user-service | HS256, **solo** perfil `local` |
 | `EVENTS_SCOPE` | `events:publish` | Scope del token de servicio de Order/Market |
 | `IDENTITY_USER_ID_CLAIM` | `user_id` | Claim con el UUID del usuario |
+| `USER_SERVICE_URL` | `http://localhost:8081` | Emisor del token de servicio |
+| `ANALYTICS_SERVICE_CLIENT_ID` / `ANALYTICS_SERVICE_CLIENT_SECRET` | `analytics-service` / `local-analytics-service-secret` | Credenciales de cliente (client credentials) |
+| `ORDER_URL` / `MARKET_URL` | `http://localhost:8083` / `http://localhost:8082` | Feeds que se consultan. Vacía = ese feed desactivado |
+| `EVENT_POLL_INTERVAL_MS` | `3000` | Frecuencia de consulta de los feeds |
 | `ANALYTICS_HISTORY_CSV` | `classpath:data/trades-history.csv` | CSV del proyecto intermedio (`file:/ruta/archivo.csv` para usar el original) |
 | `ANALYTICS_CSV_ZONE` | `UTC` | Zona de las fechas del CSV sin zona |
 | `ANALYTICS_DEFAULT_PERIOD_DAYS` / `ANALYTICS_MAX_PERIOD_DAYS` | `30` / `366` | Periodo por defecto y máximo del resumen |
